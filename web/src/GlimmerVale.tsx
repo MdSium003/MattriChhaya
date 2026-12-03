@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Adapted for Mattrichaya: the fixed lavender and rainbow accents were warmed to lamp tones.
+// Adapted for Mattrichaya: the fixed lavender and rainbow accents were retuned to night pinks.
 // Glimmer Vale — Originkit
 
 "use client"
@@ -164,14 +164,14 @@ const BIG_DAISIES: number[][] = [
     [0.66, 0.755, 0.06, 0, 0.8], [0.8, 0.69, 0.07, 0, 0.8], [0.915, 0.595, 0.09, 1, 1],
     [0.96, 0.84, 0.1, 0, 0.5], [0.975, 0.965, 0.1, 0, 0.45],
 ]
-const BOKEH_COLORS = ["#FFB25A", "#FF8A3A", "#FFD890", "#E86A3A", "#FFE1B0"]
+const BOKEH_COLORS = ["#FFB0C8", "#FF8AAE", "#FFD6E2", "#E8708F", "#FFE2EA"]
 // warm light caught on petal tips, and the odd cool one on the far side
-const SPECK_WARM = ["#FFC25A", "#FF8A3A", "#FFB080", "#FFD890"]
-const SPECK_COOL = ["#FFE6BD", "#F4D9B0"]
-const GLINT_COLORS = ["#FFE6BD", "#FFD08A", "#FFFFFF", "#FF9A5A", "#FFC060", "#F4D9B0"]
-const MID_PETAL = "#EDE3D2"
-const MID_RIM = "#CDB89A"
-const MID_CORE = "#D9824A"
+const SPECK_WARM = ["#FFB8CC", "#FF8FB0", "#FFC4D2", "#FFDCE6"]
+const SPECK_COOL = ["#FFE6EE", "#F4D6E0"]
+const GLINT_COLORS = ["#FFE6EE", "#FFC8D8", "#FFFFFF", "#FF9AB8", "#FFB6CB", "#F4D6E0"]
+const MID_PETAL = "#F2E4EA"
+const MID_RIM = "#D6B4C2"
+const MID_CORE = "#D9708F"
 const GRASS_A = [0x0f / 255, 0x2a / 255, 0x14 / 255]
 const GRASS_B = [0x3a / 255, 0x7c / 255, 0x3e / 255]
 const CORNERS = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]
@@ -603,7 +603,7 @@ function buildMeadow(seed: number, mid: number, bokeh: number, grass: number) {
             tilt: 0.42 + 0.3 * rnd(), rot: rnd() * TAU, n: 10 + Math.floor(rnd() * 5),
             // close to the focal plane: soft, but every petal still reads
             blur: 0.06 + 0.07 * f + 0.04 * rnd(), ph: rnd() * TAU,
-            tint: warm ? [br, br * 0.88, br * 0.78] : [br, br * 0.94, br * 0.86], alpha: 0.65 + 0.35 * f,
+            tint: warm ? [br, br * 0.84, br * 0.9] : [br, br * 0.92, br * 0.95], alpha: 0.65 + 0.35 * f,
         }))
         if (bokeh > 0 && rnd() < 0.7) {
             const g = parseColor(GLINT_COLORS[Math.floor(rnd() * GLINT_COLORS.length)])
@@ -1628,7 +1628,7 @@ export default function GlimmerVale(props: GlimmerValeProps) {
             gl.uniform3fv(T.u.u_rim, slopeC)
             gl.uniform3fv(T.u.u_sky, skyHor)
             // the glow between the dots is violet-magenta, not grey
-            const sheen = mix3(slopeC, glowC, 0.25).map((c, i) => c * [0.5, 0.42, 0.34][i] * (num(adv.crestBright, 100) / 100))
+            const sheen = mix3(slopeC, glowC, 0.25).map((c, i) => c * [0.5, 0.4, 0.44][i] * (num(adv.crestBright, 100) / 100))
             gl.uniform3fv(T.u.u_sheen, sheen)
             gl.bindVertexArray(T.vao)
             gl.drawElements(gl.TRIANGLES, T.count, gl.UNSIGNED_INT, 0)

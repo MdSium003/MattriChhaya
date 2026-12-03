@@ -1,0 +1,94 @@
+import { useLang } from '../i18n'
+import { clinicCopy } from './copy'
+import type { Alert, Path, RiskLevel } from './model'
+import { useTheme } from './theme'
+
+export function useCopy() {
+  const { lang } = useLang()
+  return { lang, c: clinicCopy[lang] }
+}
+
+// one line icon set (lucide shapes), one size, one stroke
+export const ICONS = {
+  grid: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  phone:
+    'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
+  userPlus: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6',
+  logout: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  back: 'M19 12H5M12 19l-7-7 7-7',
+  message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  arrow: 'M5 12h14M12 5l7 7-7 7',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  check: 'M20 6 9 17l-5-5',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+}
+
+export function Icon({ d, size = 18 }: { d: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  )
+}
+
+// the first letter of each of the first two words, as a person's initials
+const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+const first = (w: string) => (seg ? ([...seg.segment(w)][0]?.segment ?? '') : w.slice(0, 1))
+export function Avatar({ text, small = false }: { text: string; small?: boolean }) {
+  const words = text.trim().split(/\s+/)
+  const initials = (first(words[0] ?? '') + (words.length > 1 && /^[A-Za-z]/.test(text) ? first(words[1]) : '')).toUpperCase()
+  return (
+    <span className={'cl-avatar' + (small ? ' small' : '')} aria-hidden="true">
+      {initials}
+    </span>
+  )
+}
+
+// status always travels with its word, never colour alone
+export function Level({ level }: { level: Alert['level'] | RiskLevel }) {
+  const { c } = useCopy()
+  const tone = level === 'red' || level === 'high' ? 'red' : level === 'amber' || level === 'medium' ? 'amber' : 'calm'
+  return (
+    <span className={'cl-level ' + tone}>
+      <span className="cl-dot" aria-hidden="true" />
+      {c.level[level]}
+    </span>
+  )
+}
+
+export function PathTag({ path }: { path: Path | null }) {
+  const { c } = useCopy()
+  const [n, label] = c.path[path ?? 0].split(' · ')
+  return (
+    <span className="cl-path">
+      {label ? (
+        <>
+          <b>{n}</b>
+          {label}
+        </>
+      ) : (
+        n
+      )}
+    </span>
+  )
+}
+
+export function Status({ status }: { status: Alert['status'] }) {
+  const { c } = useCopy()
+  return <span className={'cl-status ' + status}>{c.status[status]}</span>
+}
+
+export function ThemeSwitch() {
+  const { lang } = useCopy()
+  const { theme, toggle } = useTheme()
+  const label = theme === 'dark'
+    ? lang === 'bn' ? 'হালকা রঙে দেখুন' : 'Switch to light mode'
+    : lang === 'bn' ? 'গাঢ় রঙে দেখুন' : 'Switch to dark mode'
+  return (
+    <button type="button" className="cl-chip cl-theme" onClick={toggle} aria-label={label} title={label}>
+      <Icon d={theme === 'dark' ? ICONS.sun : ICONS.moon} size={16} />
+    </button>
+  )
+}

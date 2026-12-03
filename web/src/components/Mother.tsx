@@ -50,9 +50,9 @@ const IN_FRONT = 1
 // her feet sink into the grass by this share of her height
 const SINK = 0.05
 
-// warm glitter, as on the crests, then the scene's few prism colours and
+// pink glitter, as on the crests, then a peach, a lilac and
 // the white of a glint
-const PALETTE = ['#ffe6bd', '#ffd08a', '#f6c27a', '#ffb877', '#ffd6e4', '#cfe8ff', '#ffffff']
+const PALETTE = ['#ffe3ec', '#ffc8d8', '#f7b2c8', '#ffb8cc', '#ffe6d6', '#e6dcff', '#ffffff']
 
 type Pt = { x: number; y: number; ph: number; sp: number; c: number; s: number; a: number; g: number }
 type Part = { path: Path2D; pts: Pt[] }
@@ -106,15 +106,15 @@ function sample(parts: Path2D[]): Part[] {
   })
 }
 
-// a soft warm spot, stamped for halos and glints
+// a soft pink spot, stamped for halos and glints
 function glowSprite() {
   const c = document.createElement('canvas')
   c.width = c.height = 32
   const g = c.getContext('2d')!
   const r = g.createRadialGradient(16, 16, 0, 16, 16, 16)
-  r.addColorStop(0, 'rgba(255,246,228,1)')
-  r.addColorStop(0.25, 'rgba(255,214,150,0.55)')
-  r.addColorStop(1, 'rgba(255,190,110,0)')
+  r.addColorStop(0, 'rgba(255,240,246,1)')
+  r.addColorStop(0.25, 'rgba(255,190,212,0.55)')
+  r.addColorStop(1, 'rgba(255,160,190,0)')
   g.fillStyle = r
   g.fillRect(0, 0, 32, 32)
   return c
