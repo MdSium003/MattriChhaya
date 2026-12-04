@@ -1,0 +1,118 @@
+// The mother's side, Bangla first. Plain words, short sentences: she may
+// be reading on a small phone with one hand.
+
+const bn = {
+  title: 'মাতৃছায়া · আমার গর্ভকাল',
+  clinic: 'গাজীপুর ক্লিনিক',
+  login: {
+    title: 'মায়ের প্রবেশ',
+    sub: 'ক্লিনিকে নিবন্ধনের সময় যে মোবাইল নম্বর দিয়েছিলেন, সেটি দিন।',
+    phone: 'মোবাইল নম্বর',
+    submit: 'প্রবেশ করুন',
+    staff: 'ক্লিনিকের কর্মী?',
+    staffLink: 'ক্লিনিক লগইন',
+    back: 'ওয়েবসাইটে ফিরুন',
+  },
+  signOut: 'বের হন',
+  week: (n: string) => `সপ্তাহ ${n}`,
+  due: (d: string) => `প্রসবের সম্ভাব্য তারিখ ${d}`,
+  left: (n: string) => `আর ${n} সপ্তাহ`,
+  journey: 'আপনার গর্ভকাল',
+  tri: ['প্রথম তিন মাস', 'মাঝের তিন মাস', 'শেষ তিন মাস'],
+  now: 'এখন',
+  next: {
+    title: 'পরের চেকআপ',
+    with: 'ডা. ফারহানা আহমেদ',
+    call: 'সাপ্তাহিক কল',
+    callWhen: 'প্রতি বৃহস্পতিবার সন্ধ্যা ৭টা',
+  },
+  bp: {
+    title: 'রক্তচাপ',
+    last: 'সর্বশেষ মাপ',
+    when: 'আজ সকালে, ক্লিনিকে',
+    note: 'রক্তচাপ বেড়েছে। ক্লিনিক আপনাকে আজই আসতে বলেছে।',
+    limit: 'সীমা ১৪০/৯০',
+    sys: 'উপরের',
+    dia: 'নিচের',
+    weekAxis: 'সপ্তাহ',
+  },
+  danger: {
+    title: 'এগুলোর কোনোটি হলে এখনই ফোন করুন',
+    items: ['খুব মাথাব্যথা বা চোখে ঝাপসা দেখা', 'রক্তপাত বা পানি ভাঙা', 'খিঁচুনি', 'বাচ্চা কম নড়া', 'মুখ, হাত বা পা হঠাৎ ফুলে যাওয়া'],
+    call: 'ক্লিনিকে ফোন করুন',
+    missed: 'ফোনে টাকা না থাকলে মিসড কল দিন, আমরা ফিরতি কল দেব',
+  },
+  msgs: {
+    title: 'ক্লিনিকে বার্তা',
+    sub: 'লিখে বা মুখে বলে পাঠান। ডাক্তার বা নার্স এখানেই উত্তর দেবেন।',
+    placeholder: 'বার্তা লিখুন',
+    send: 'পাঠান',
+    record: 'কণ্ঠে বার্তা রেকর্ড করুন',
+    recording: 'রেকর্ড হচ্ছে',
+    cancel: 'বাতিল',
+    play: 'ভয়েস বার্তা শুনুন',
+    clinicName: 'গাজীপুর ক্লিনিক',
+    today: 'আজ',
+    yesterday: 'গতকাল',
+  },
+}
+
+export type PatientCopy = typeof bn
+
+const en: PatientCopy = {
+  title: 'Mattrichaya · My pregnancy',
+  clinic: 'Gazipur clinic',
+  login: {
+    title: 'Sign in, mothers',
+    sub: 'Use the mobile number you gave the clinic when you enrolled.',
+    phone: 'Mobile number',
+    submit: 'Sign in',
+    staff: 'Clinic staff?',
+    staffLink: 'Clinic login',
+    back: 'Back to the website',
+  },
+  signOut: 'Sign out',
+  week: (n: string) => `Week ${n}`,
+  due: (d: string) => `Due around ${d}`,
+  left: (n: string) => `${n} weeks to go`,
+  journey: 'Your pregnancy',
+  tri: ['First trimester', 'Second trimester', 'Third trimester'],
+  now: 'Now',
+  next: {
+    title: 'Next check-up',
+    with: 'Dr. Farhana Ahmed',
+    call: 'Weekly call',
+    callWhen: 'Every Thursday, 7 pm',
+  },
+  bp: {
+    title: 'Blood pressure',
+    last: 'Latest reading',
+    when: 'This morning, at the clinic',
+    note: 'Your blood pressure has gone up. The clinic has asked you to come in today.',
+    limit: 'Limit 140/90',
+    sys: 'Upper',
+    dia: 'Lower',
+    weekAxis: 'Week',
+  },
+  danger: {
+    title: 'Call right away if any of these happen',
+    items: ['A bad headache or blurred vision', 'Bleeding, or your waters breaking', 'Fits', 'The baby moving less', 'Sudden swelling of the face, hands or feet'],
+    call: 'Call the clinic',
+    missed: 'No credit on your phone? Give a missed call and we will call you back',
+  },
+  msgs: {
+    title: 'Messages to the clinic',
+    sub: 'Type it or say it. A doctor or nurse will answer here.',
+    placeholder: 'Write a message',
+    send: 'Send',
+    record: 'Record a voice message',
+    recording: 'Recording',
+    cancel: 'Cancel',
+    play: 'Play voice message',
+    clinicName: 'Gazipur clinic',
+    today: 'Today',
+    yesterday: 'Yesterday',
+  },
+}
+
+export const patientCopy = { bn, en }

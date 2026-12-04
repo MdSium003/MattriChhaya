@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { Link } from 'react-router'
 import GlimmerVale, { type SceneFrame } from './GlimmerVale'
 import { NIGHT } from './scene'
 import { LangProvider, useLang } from './i18n'
@@ -7,6 +6,7 @@ import { Phone } from './components/Phone'
 import { Mother, type FrameBus } from './components/Mother'
 import { PilotForm } from './components/PilotForm'
 import { ClinicView } from './components/ClinicView'
+import { LoginMenu } from './components/LoginMenu'
 
 function Nav() {
   const { t, toggle } = useLang()
@@ -19,7 +19,7 @@ function Nav() {
         <a href="#clinics">{t.nav.clinics}</a>
       </nav>
       <div className="nav-end">
-        <Link className="lang" to="/clinic">{t.nav.demo}</Link>
+        <LoginMenu />
         <button type="button" className="lang" onClick={toggle} aria-label={t.nav.switchLabel}>
           {t.nav.switchTo}
         </button>

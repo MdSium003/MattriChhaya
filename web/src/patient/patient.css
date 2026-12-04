@@ -1,0 +1,543 @@
+/* ------------------------------------------------------------------ *
+ *  The mother's page: the site's warm paper, ink text, rose stitches.
+ *  Rose carries her progress and her own messages; red only for the
+ *  one thing she must act on.
+ * ------------------------------------------------------------------ */
+
+.pt {
+  --pt-bg: var(--paper);
+  --pt-card: var(--card);
+  --pt-line: var(--line);
+  --pt-ink: var(--ink);
+  --pt-ink-2: var(--ink-2);
+  --pt-ink-3: var(--ink-3);
+  --pt-rose: var(--rose);
+  --pt-rose-ink: var(--rose-ink);
+  --pt-red: var(--danger);
+  --pt-r: 16px;
+
+  /* conversation colours */
+  --cv-text: var(--ink);
+  --cv-muted: var(--ink-3);
+  --cv-mine: rgb(242 167 189 / 0.32);
+  --cv-theirs: #f3efe7;
+  --cv-line: var(--line);
+  --cv-field: #fff;
+  --cv-accent: var(--rose-ink);
+  --cv-accent-ink: #fff;
+  --cv-rec: var(--danger);
+
+  min-height: 100vh;
+  background: var(--pt-bg);
+  color: var(--pt-ink);
+  font-family: var(--ui);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.pt-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+  padding: 0 32px;
+  background: rgb(247 244 238 / 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--pt-line);
+}
+.pt-brand {
+  font-family: var(--display);
+  font-size: 22px;
+  color: var(--pt-ink);
+  text-decoration: none;
+}
+.pt-top-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+}
+.pt-chip {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgb(31 27 22 / 0.16);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pt-ink-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.pt-chip:hover {
+  background: rgb(31 27 22 / 0.05);
+  color: var(--pt-ink);
+}
+.pt-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pt-ink-2);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: rgb(31 27 22 / 0.25);
+  text-underline-offset: 4px;
+}
+.pt-link:hover {
+  color: var(--pt-ink);
+}
+.pt :focus-visible {
+  outline: 2px solid var(--pt-rose-ink);
+  outline-offset: 2px;
+}
+
+.pt h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(32px, 4vw, 44px);
+  line-height: 1.2;
+  margin: 12px 0 0;
+}
+html[lang='en'] .pt h1 {
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.pt h2 {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  max-width: none;
+}
+.pt p {
+  margin: 0;
+}
+.pt-lede {
+  margin-top: 8px !important;
+  color: var(--pt-ink-2);
+  font-size: 17px;
+}
+.pt-muted {
+  color: var(--pt-ink-3);
+}
+.pt-small {
+  font-size: 14px;
+}
+.pt-stitches path {
+  stroke: var(--pt-rose-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---------- layout ---------- */
+.pt-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.95fr);
+  gap: 24px;
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
+}
+.pt-col {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.pt-head {
+  padding: 8px 0 12px;
+}
+.pt-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.pt-card {
+  background: var(--pt-card);
+  border: 1px solid var(--pt-line);
+  border-radius: var(--pt-r);
+  padding: 24px;
+  min-width: 0;
+}
+.pt-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* ---------- the stitched line ---------- */
+.pt-line {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pt-line path {
+  stroke-linecap: round;
+  fill: none;
+}
+.pt-sewn {
+  stroke: var(--pt-rose-ink);
+  stroke-width: 4;
+}
+.pt-todo {
+  stroke: rgb(31 27 22 / 0.18);
+  stroke-width: 3;
+}
+.pt-tri-tick {
+  stroke: rgb(31 27 22 / 0.14);
+  stroke-width: 1;
+}
+.pt-knot-ring {
+  fill: var(--pt-card);
+  stroke: var(--pt-rose);
+  stroke-width: 3;
+}
+.pt-knot-dot {
+  fill: var(--pt-rose-ink);
+}
+.pt-now {
+  fill: var(--pt-rose-ink);
+  font-family: var(--ui);
+  font-size: 15px;
+  font-weight: 500;
+}
+.pt-axis {
+  fill: var(--pt-ink-3);
+  font-family: var(--ui);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pt-tri {
+  fill: var(--pt-ink-3);
+  font-family: var(--ui);
+  font-size: 13px;
+}
+.pt-tri.is-now {
+  fill: var(--pt-ink);
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the stitches are sewn in once, left to right, when the page opens */
+  .pt-sewn {
+    animation: pt-sew 360ms var(--ease) both;
+    animation-delay: calc(var(--i) * 22ms + 120ms);
+  }
+  .pt-knot {
+    animation: pt-fade 400ms ease both 0.86s;
+  }
+}
+@keyframes pt-sew {
+  from {
+    stroke: rgb(31 27 22 / 0.18);
+    stroke-width: 3;
+  }
+}
+@keyframes pt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- blood pressure ---------- */
+.pt-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--pt-ink-3);
+}
+.pt-legend i {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.pt-legend i.s {
+  background: var(--pt-rose-ink);
+}
+.pt-legend i.d {
+  margin-left: 8px;
+  background: #a89e91;
+}
+.pt-bp-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: end;
+}
+.pt-reading {
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 4px 0 !important;
+  font-variant-numeric: tabular-nums;
+}
+.pt-bp-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.pt-limit {
+  stroke: rgb(31 27 22 / 0.28);
+  stroke-dasharray: 3 4;
+}
+.pt-bp-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pt-bp-line.s {
+  stroke: var(--pt-rose-ink);
+}
+.pt-bp-line.d {
+  stroke: #a89e91;
+}
+.pt-bp-end {
+  fill: var(--pt-rose-ink);
+  stroke: var(--pt-card);
+  stroke-width: 2;
+}
+.pt-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 16px !important;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgb(179 38 30 / 0.07);
+  color: #8a1f18;
+  font-size: 15px;
+  font-weight: 500;
+}
+.pt-alert-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--pt-red);
+}
+
+/* ---------- next visit ---------- */
+.pt-next {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.pt-big {
+  margin-top: 8px !important;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.pt-next hr {
+  width: 100%;
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px dashed rgb(31 27 22 / 0.16);
+}
+
+/* ---------- danger signs ---------- */
+.pt-danger ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pt-danger li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--pt-ink-2);
+}
+.pt-danger li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pt-rose-ink);
+}
+.pt-danger-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px dashed rgb(31 27 22 / 0.16);
+}
+.pt-danger-foot p {
+  flex: 1;
+  min-width: 200px;
+}
+
+/* ---------- buttons and fields ---------- */
+.pt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 100ms ease;
+}
+.pt-btn:active {
+  transform: scale(0.98);
+}
+.pt-btn-primary {
+  background: var(--pt-ink);
+  color: var(--paper);
+}
+.pt-btn-primary:hover {
+  background: #36302a;
+}
+.pt-btn-block {
+  width: 100%;
+}
+.pt-field {
+  display: grid;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.pt-field input {
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgb(31 27 22 / 0.18);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--pt-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+.pt-field input:focus-visible {
+  outline: none;
+  border-color: var(--pt-rose-ink);
+  box-shadow: 0 0 0 3px rgb(156 58 100 / 0.15);
+}
+
+/* ---------- messages ---------- */
+.pt-msgs {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 112px);
+  min-height: 520px;
+  padding: 0;
+  overflow: hidden;
+}
+.pt-msgs-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--pt-line);
+}
+.pt-clinic-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pt-ink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-size: 18px;
+}
+.pt-msgs .cv-list {
+  flex: 1;
+  padding: 16px 20px;
+}
+.pt-msgs .cv-compose {
+  margin: 0 12px 12px;
+}
+
+/* ---------- sign in ---------- */
+.pt-signin {
+  display: flex;
+  flex-direction: column;
+}
+.pt-signin-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 48px 24px 96px;
+}
+.pt-signin-form {
+  display: grid;
+  gap: 20px;
+  width: min(400px, 100%);
+}
+.pt-signin-form h1 {
+  margin: 0;
+}
+.pt-signin-form .pt-lede {
+  margin-top: -8px !important;
+}
+.pt-signin-form a {
+  color: var(--pt-rose-ink);
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 1000px) {
+  .pt-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pt-msgs {
+    position: static;
+    height: 640px;
+  }
+}
+@media (max-width: 640px) {
+  .pt-top {
+    padding: 0 20px;
+  }
+  .pt-hide-sm {
+    display: none;
+  }
+  .pt-main {
+    padding: 24px 16px 48px;
+    gap: 16px;
+  }
+  .pt-pair,
+  .pt-danger ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pt-card {
+    padding: 20px;
+  }
+  .pt-bp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pt-tri {
+    font-size: 11px;
+  }
+  .pt-msgs {
+    height: 560px;
+  }
+}
