@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useLang } from '../i18n'
 import { ME, THREADS, useMessages } from '../messages'
@@ -97,117 +97,164 @@ function Stitches({ n }: { n: number }) {
   )
 }
 
-/* The moment: her pregnancy as one stitched line, week 0 to 40. Weeks
-   behind her are sewn in rose, the rest are waiting, a knot marks today. */
+/* The moment: her pregnancy as one run of kantha stitches, week 1 to 40.
+   Weeks behind her are sewn in rose, the rest wait in grey, and a knot
+   marks where she is. Built in HTML so it stays crisp at any width. */
 function Journey() {
   const { lang, p } = useCopy()
-  const W = 800
-  const x = (w: number) => 16 + (w / 40) * (W - 32)
-  const marks = [0, 13, 27, 40]
+  const tri = [
+    [0, 13],
+    [13, 27],
+    [27, 40],
+  ]
   return (
-    <section className="pt-card pt-journey">
-      <div className="pt-card-head">
-        <h2>{p.journey}</h2>
-        <span className="pt-muted">{p.left(dg(lang, 40 - WEEK))}</span>
+    <section className="pt-journey" aria-labelledby="pt-journey-title">
+      <h2 id="pt-journey-title" className="pt-sr">{p.journey}</h2>
+      <div className="pt-week">
+        <span className="pt-week-n">{dg(lang, WEEK)}</span>
+        <p className="pt-week-text">
+          <strong>{p.weeksIn}</strong>
+          <span>{p.of40(dg(lang, 40 - WEEK))}</span>
+          <span>{p.due(DUE.toLocaleDateString(loc(lang), { day: 'numeric', month: 'long' }))}</span>
+        </p>
       </div>
-      <svg viewBox={`0 0 ${W} 112`} className="pt-line" role="img" aria-label={`${p.week(dg(lang, WEEK))} / ${dg(lang, 40)}`}>
-        {[13, 27].map((w) => (
-          <line key={w} x1={x(w)} x2={x(w)} y1={34} y2={62} className="pt-tri-tick" />
-        ))}
+      <div className="pt-thread" role="img" aria-label={`${p.week(dg(lang, WEEK))} / ${dg(lang, 40)}`}>
         {Array.from({ length: 40 }, (_, i) => (
-          <path
-            key={i}
-            d={`M${x(i) + 3} 48H${x(i + 1) - 3}`}
-            className={i < WEEK ? 'pt-sewn' : 'pt-todo'}
-            style={{ '--i': i } as CSSProperties}
-          />
+          <i key={i} className={i < WEEK ? 'is-sewn' : undefined} style={{ '--i': i } as CSSProperties} />
         ))}
-        <g className="pt-knot" transform={`translate(${x(WEEK)} 48)`}>
-          <circle r="11" className="pt-knot-ring" />
-          <circle r="6" className="pt-knot-dot" />
-        </g>
-        <text x={x(WEEK)} y={20} textAnchor="middle" className="pt-now">{p.week(dg(lang, WEEK))}</text>
-        {marks.map((w) => (
-          <text key={w} x={x(w)} y={86} textAnchor={w === 0 ? 'start' : w === 40 ? 'end' : 'middle'} className="pt-axis">
-            {dg(lang, w)}
-          </text>
-        ))}
+        <b className="pt-thread-knot" style={{ left: `${(WEEK / 40) * 100}%` }} />
+      </div>
+      <ol className="pt-tris">
         {p.tri.map((t, i) => {
-          const [a, b] = [[0, 13], [13, 27], [27, 40]][i]
+          const [a, b] = tri[i]
           return (
-            <text key={t} x={(x(a) + x(b)) / 2} y={106} textAnchor="middle" className={'pt-tri' + (WEEK >= a && WEEK < b ? ' is-now' : '')}>
-              {t}
-            </text>
+            <li key={t} style={{ flexGrow: b - a }} className={WEEK >= a && WEEK < b ? 'is-now' : undefined}>
+              <span>{t}</span>
+              <span className="pt-muted">{p.triWeeks[i]}</span>
+            </li>
           )
         })}
-      </svg>
+      </ol>
     </section>
   )
 }
 
-function NextVisit() {
+// the one thing she must act on, shown only while her last reading is high
+function Urgent() {
+  const { lang, p } = useCopy()
+  const last = READINGS[READINGS.length - 1]
+  if (last.s < 140 && last.d < 90) return null
+  return (
+    <section className="pt-urgent" role="alert">
+      <div>
+        <h2>{p.urgent.title}</h2>
+        <p>{p.urgent.body(dg(lang, `${last.s}/${last.d}`))}</p>
+      </div>
+      <a className="pt-btn pt-btn-danger" href="tel:+8801700000000">
+        <PhoneIcon />
+        {p.urgent.call}
+      </a>
+    </section>
+  )
+}
+
+function PhoneIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+    </svg>
+  )
+}
+
+// width of an element, so the chart draws at real pixels and its text stays readable
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(480)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w] as const
+}
+
+function Pressure() {
+  const { lang, p } = useCopy()
+  const [box, W] = useWidth()
+  const last = READINGS[READINGS.length - 1]
+  const H = 200
+  const L = 34
+  const R = 12
+  const T = 12
+  const B = 28
+  const lo = 60
+  const hi = 160
+  const x = (w: number) => L + ((w - 12) / 20) * (W - L - R)
+  const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B)
+  const path = (k: 's' | 'd') => READINGS.map((r, i) => `${i ? 'L' : 'M'}${x(r.w).toFixed(1)} ${y(r[k]).toFixed(1)}`).join(' ')
+  return (
+    <section className="pt-section pt-bp" aria-labelledby="pt-bp-title">
+      <div className="pt-bp-side">
+        <h2 id="pt-bp-title">{p.bp.title}</h2>
+        <p className="pt-reading">
+          <span className="is-high">{dg(lang, last.s)}</span>
+          <span className="pt-reading-slash">/</span>
+          <span>{dg(lang, last.d)}</span>
+        </p>
+        <p className="pt-muted pt-small">{p.bp.when}</p>
+        <p className="pt-bp-note">{p.bp.note}</p>
+        <p className="pt-legend">
+          <span><i className="s" />{p.bp.sys}</span>
+          <span><i className="d" />{p.bp.dia}</span>
+          <span><i className="z" />{p.bp.above}</span>
+        </p>
+      </div>
+      <div className="pt-bp-chart" ref={box}>
+        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={p.bp.title}>
+          <rect x={L} y={T} width={W - L - R} height={y(140) - T} className="pt-zone" />
+          {[60, 90, 120, 140, 160].map((v) => (
+            <g key={v}>
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className={v === 140 || v === 90 ? 'pt-limit' : 'pt-grid'} />
+              <text x={L - 8} y={y(v) + 4} textAnchor="end" className="pt-axis">{dg(lang, v)}</text>
+            </g>
+          ))}
+          <path d={path('d')} className="pt-bp-line d" />
+          <path d={path('s')} className="pt-bp-line s" />
+          {READINGS.map((r) => (
+            <g key={r.w}>
+              <circle cx={x(r.w)} cy={y(r.d)} r="3" className="pt-dot d" />
+              <circle cx={x(r.w)} cy={y(r.s)} r={r === last ? 5.5 : 3} className={'pt-dot s' + (r.s >= 140 ? ' is-high' : '')} />
+              {r.w % 4 === 0 && (
+                <text x={x(r.w)} y={H - 6} textAnchor="middle" className="pt-axis">{dg(lang, r.w)}</text>
+              )}
+            </g>
+          ))}
+        </svg>
+        <p className="pt-axis-label pt-muted">{p.bp.weekAxis}</p>
+      </div>
+    </section>
+  )
+}
+
+function Plans() {
   const { lang, p } = useCopy()
   const next = new Date()
   next.setDate(next.getDate() + ((2 - next.getDay() + 7) % 7 || 7))
   next.setHours(10, 0, 0, 0)
   return (
-    <section className="pt-card pt-next">
-      <h2>{p.next.title}</h2>
-      <p className="pt-big">{next.toLocaleDateString(loc(lang), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-      <p className="pt-muted">
-        {timeOf(next, lang)} · {p.next.with}
-      </p>
-      <hr />
-      <h2>{p.next.call}</h2>
-      <p className="pt-muted">{p.next.callWhen}</p>
-    </section>
-  )
-}
-
-function Pressure() {
-  const { lang, p } = useCopy()
-  const last = READINGS[READINGS.length - 1]
-  const W = 360
-  const H = 140
-  const x = (w: number) => 8 + ((w - 12) / 20) * (W - 48)
-  const y = (v: number) => 8 + ((160 - v) / 100) * (H - 32)
-  const path = (k: 's' | 'd') => READINGS.map((r, i) => `${i ? 'L' : 'M'}${x(r.w).toFixed(1)} ${y(r[k]).toFixed(1)}`).join(' ')
-  return (
-    <section className="pt-card pt-bp">
-      <div className="pt-card-head">
-        <h2>{p.bp.title}</h2>
-        <span className="pt-legend">
-          <i className="s" />
-          {p.bp.sys}
-          <i className="d" />
-          {p.bp.dia}
-        </span>
+    <section className="pt-section pt-plans">
+      <div>
+        <h2>{p.next.title}</h2>
+        <p className="pt-plan-big">{next.toLocaleDateString(loc(lang), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="pt-muted">{timeOf(next, lang)}</p>
+        <p className="pt-muted">{p.next.with}</p>
       </div>
-      <div className="pt-bp-body">
-        <div>
-          <p className="pt-muted pt-small">{p.bp.last}</p>
-          <p className="pt-reading">{dg(lang, `${last.s}/${last.d}`)}</p>
-          <p className="pt-muted pt-small">{p.bp.when}</p>
-        </div>
-        <svg viewBox={`0 0 ${W} ${H}`} className="pt-bp-chart" role="img" aria-label={p.bp.title}>
-          {[140, 90].map((v) => (
-            <g key={v}>
-              <line x1={8} x2={W - 40} y1={y(v)} y2={y(v)} className="pt-limit" />
-              <text x={W - 36} y={y(v) + 4} className="pt-axis">{dg(lang, v)}</text>
-            </g>
-          ))}
-          <path d={path('d')} className="pt-bp-line d" />
-          <path d={path('s')} className="pt-bp-line s" />
-          <circle cx={x(last.w)} cy={y(last.s)} r="4.5" className="pt-bp-end" />
-          {READINGS.filter((_, i) => i % 2 === 0 || i === READINGS.length - 1).map((r) => (
-            <text key={r.w} x={x(r.w)} y={H - 2} textAnchor="middle" className="pt-axis">{dg(lang, r.w)}</text>
-          ))}
-        </svg>
+      <div>
+        <h2>{p.next.call}</h2>
+        <p className="pt-plan-big">{p.next.callWhen}</p>
       </div>
-      <p className="pt-alert">
-        <span aria-hidden="true" className="pt-alert-dot" />
-        {p.bp.note}
-      </p>
     </section>
   )
 }
@@ -215,8 +262,8 @@ function Pressure() {
 function Danger() {
   const { p } = useCopy()
   return (
-    <section className="pt-card pt-danger">
-      <h2>{p.danger.title}</h2>
+    <section className="pt-section pt-danger" aria-labelledby="pt-danger-title">
+      <h2 id="pt-danger-title">{p.danger.title}</h2>
       <ul>
         {p.danger.items.map((i) => (
           <li key={i}>{i}</li>
@@ -224,9 +271,7 @@ function Danger() {
       </ul>
       <div className="pt-danger-foot">
         <a className="pt-btn pt-btn-primary" href="tel:+8801700000000">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
-          </svg>
+          <PhoneIcon />
           {p.danger.call}
         </a>
         <p className="pt-muted pt-small">{p.danger.missed}</p>
@@ -241,7 +286,7 @@ function Messages() {
   const mine = s.all.filter((m) => m.thread === ME)
   const labels = { ...p.msgs }
   return (
-    <section className="pt-card pt-msgs" aria-labelledby="pt-msgs-title">
+    <aside className="pt-msgs" aria-labelledby="pt-msgs-title">
       <div className="pt-msgs-head">
         <span className="pt-clinic-mark" aria-hidden="true">{p.msgs.clinicName.slice(0, 1)}</span>
         <div>
@@ -251,7 +296,7 @@ function Messages() {
       </div>
       <Conversation msgs={mine} mine="mother" lang={lang} labels={labels} />
       <Composer thread={ME} from="mother" lang={lang} labels={labels} />
-    </section>
+    </aside>
   )
 }
 
@@ -264,7 +309,7 @@ function Portal() {
   }
   const name = lang === 'bn' ? me.name_bn : me.name_en
   return (
-    <div className="pt">
+    <div className="pt pt-portal">
       <header className="pt-top">
         <Brand />
         <div className="pt-top-end">
@@ -273,24 +318,17 @@ function Portal() {
           <button type="button" className="pt-link" onClick={out}>{p.signOut}</button>
         </div>
       </header>
-      <main className="pt-main">
-        <div className="pt-col">
-          <header className="pt-head">
-            <Stitches n={6} />
-            <h1>{name}</h1>
-            <p className="pt-lede">
-              {p.week(dg(lang, WEEK))} · {p.due(DUE.toLocaleDateString(loc(lang), { day: 'numeric', month: 'long' }))}
-            </p>
-          </header>
+      <div className="pt-body">
+        <main className="pt-main">
+          <h1>{name}</h1>
           <Journey />
-          <div className="pt-pair">
-            <Pressure />
-            <NextVisit />
-          </div>
+          <Urgent />
+          <Pressure />
+          <Plans />
           <Danger />
-        </div>
+        </main>
         <Messages />
-      </main>
+      </div>
     </div>
   )
 }
