@@ -130,6 +130,13 @@ const bn = {
     line: 'প্রতিটি গর্ভধারণে খোঁজ। প্রতিটি বিপদ সংকেত ধরা।',
     sdg: 'টেকসই উন্নয়ন লক্ষ্য ৩.১: মাতৃমৃত্যু কমানো',
   },
+  notFound: {
+    code: '৪০৪',
+    title: 'এই পাতাটি পাওয়া যায়নি',
+    body: 'ঠিকানাটি হয়তো ভুল লেখা হয়েছে, অথবা পাতাটি সরিয়ে নেওয়া হয়েছে।',
+    home: 'মূল পাতায় যান',
+    apply: 'পাইলটের আবেদন',
+  },
 }
 
 export type Content = typeof bn
@@ -260,6 +267,13 @@ const en: Content = {
   footer: {
     line: 'Every pregnancy followed. Every danger sign caught.',
     sdg: 'Sustainable Development Goal 3.1: reduce maternal deaths',
+  },
+  notFound: {
+    code: '404',
+    title: 'We could not find this page',
+    body: 'The address may be mistyped, or the page may have moved.',
+    home: 'Go to the home page',
+    apply: 'Apply for a pilot',
   },
 }
 
