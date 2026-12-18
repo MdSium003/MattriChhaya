@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import GlimmerVale, { type SceneFrame } from './GlimmerVale'
 import { NIGHT } from './scene'
 import { LangProvider, useLang } from './i18n'
@@ -159,6 +159,13 @@ function Footer() {
 }
 
 export default function App() {
+  // The page is drawn after the browser looks for #apply in a link like
+  // /#apply, so it never scrolls there on its own. Do it once on arrival.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView()
+  }, [])
+
   return (
     <LangProvider>
       <Hero />

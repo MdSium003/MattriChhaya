@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import './index.css'
 import App from './App.tsx'
 import { LangProvider } from './i18n'
+import { NotFound } from './components/NotFound'
 
 // the clinic app loads only when someone opens it
 const ClinicApp = lazy(() => import('./clinic/ClinicApp'))
@@ -31,6 +32,14 @@ createRoot(document.getElementById('root')!).render(
               <Suspense fallback={null}>
                 <PatientApp />
               </Suspense>
+            </LangProvider>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <LangProvider>
+              <NotFound />
             </LangProvider>
           }
         />
