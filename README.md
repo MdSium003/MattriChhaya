@@ -131,6 +131,30 @@ presentation/              slide deck
 
 Want to run a pilot at your clinic? Apply on the landing page.
 
+## Open-source tools, outside services and AI use
+
+Listed here as the Aethermind 2026 rules ask (section 7.2).
+
+**Libraries and services**
+
+| Tool | Used for |
+| --- | --- |
+| [React](https://react.dev), [React Router](https://reactrouter.com), [Vite](https://vite.dev), TypeScript | The web app and its build |
+| [Supabase](https://supabase.com) (`@supabase/supabase-js`) | Postgres database, staff sign-in and row level security |
+| [Google Fonts](https://fonts.google.com): Anek Bangla, Tiro Bangla, Instrument Sans, Instrument Serif | Type |
+| Glimmer Vale by Originkit (`web/src/GlimmerVale.tsx`) | The WebGL night-meadow scene behind the landing hero, recoloured for this site |
+| [oxlint](https://oxc.rs) | Linting |
+
+**AI tools used while building**
+
+- **Claude Code** (Anthropic) helped write and review code, including the 404 page, the alert actions and the Bangla danger-sign triage.
+
+If you used another AI tool for code, data, images, audio or the slide deck, add it to this list. Any image or video made fully by AI must also carry a visible label.
+
+## Licence
+
+[MIT](LICENSE).
+
 ## Contributing
 
 Issues and pull requests are welcome. Before you open a PR, make sure `npm run lint` and `npm run build` pass, and keep all user-facing text in both Bangla and English.
