@@ -664,3 +664,33 @@ html[lang='en'] .pt h1 {
     height: 560px;
   }
 }
+
+/* ---------- what to do now, after she reports a danger sign ---------- */
+.pt-warn {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 14px 16px;
+  border-left: 4px solid var(--pt-red);
+  border-radius: 0 10px 10px 0;
+  background: #f6e3df;
+  color: #5c120d;
+}
+.pt-warn.amber {
+  border-left-color: #c98a1b;
+  background: #f8efdc;
+  color: #5a3c06;
+}
+.pt-warn strong {
+  font-weight: 600;
+}
+.pt-warn p {
+  margin: 0;
+  font-size: 15px;
+}
+.pt-warn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}

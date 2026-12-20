@@ -1540,3 +1540,65 @@ kbd {
     margin-left: 0;
   }
 }
+
+/* ---------- danger-sign check on messages ---------- */
+.cl-ai-count {
+  margin: 6px 0 0;
+  color: var(--c-red);
+  font-size: 14px;
+  font-weight: 500;
+}
+.cl-ai {
+  display: grid;
+  gap: 6px;
+  max-width: min(440px, 85%);
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: var(--c-r);
+  border: 1px solid transparent;
+  font-size: 14px;
+}
+.cl-ai.red {
+  background: var(--c-red-bg);
+  border-color: rgb(255 122 114 / 0.25);
+}
+.cl-ai.amber {
+  background: var(--c-amber-bg);
+  border-color: rgb(240 180 90 / 0.22);
+}
+.cl-ai-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cl-ai-top strong {
+  font-weight: 500;
+}
+.cl-ai-why {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--c-text-2);
+}
+.cl-ai-why span {
+  font-size: 13px;
+}
+.cl-ai-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cl-ai-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-text-2);
+}
+.cl-ai-link {
+  color: inherit;
+}
+.cl-ai-err {
+  color: var(--c-red);
+}

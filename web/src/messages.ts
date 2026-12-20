@@ -15,6 +15,8 @@ export type Msg = {
   text?: Text
   secs?: number
   audio?: string
+  // the words of a voice note, from speech recognition, when the browser has it
+  transcript?: string
   at: string
 }
 export type Thread = {
@@ -126,3 +128,6 @@ export const unread = (s: State, thread: string) =>
   s.all.filter((m) => m.thread === thread && m.from === 'mother' && m.at > (s.read[thread] ?? '')).length
 
 export const textOf = (t: Text | undefined, lang: 'bn' | 'en') => (t === undefined ? '' : typeof t === 'string' ? t : t[lang])
+
+// what she actually said, in her words: the Bangla text, or a voice note's transcript
+export const saidOf = (m: Msg) => (m.kind === 'voice' ? (m.transcript ?? '') : textOf(m.text, 'bn'))

@@ -63,6 +63,12 @@ const bn = {
     clinicName: 'গাজীপুর ক্লিনিক',
     today: 'আজ',
     yesterday: 'গতকাল',
+    redTitle: 'এটি বিপদের লক্ষণ হতে পারে',
+    redBody: 'অপেক্ষা করবেন না। এখনই ক্লিনিকে ফোন করুন, অথবা পরিবারের কাউকে নিয়ে কাছের হাসপাতালে যান। ক্লিনিককেও জানানো হয়েছে।',
+    amberTitle: 'ক্লিনিক আপনার বার্তা দেখবে',
+    amberBody: 'আপনার লেখা লক্ষণ ডাক্তারকে দেখানো হচ্ছে। খারাপ লাগলে দেরি না করে ফোন করুন।',
+    call: 'ক্লিনিকে ফোন করুন',
+    dismiss: 'ঠিক আছে',
   },
 }
 
@@ -130,6 +136,12 @@ const en: PatientCopy = {
     clinicName: 'Gazipur clinic',
     today: 'Today',
     yesterday: 'Yesterday',
+    redTitle: 'This may be a danger sign',
+    redBody: 'Don’t wait. Call the clinic now, or go to the nearest hospital with someone from your family. The clinic has been told too.',
+    amberTitle: 'The clinic will look at your message',
+    amberBody: 'The signs you wrote are being shown to the doctor. If you feel worse, call without waiting.',
+    call: 'Call the clinic',
+    dismiss: 'OK',
   },
 }
 

@@ -7,6 +7,16 @@ const bn = {
   loadError: 'তথ্য আনা যায়নি। আবার চেষ্টা করুন।',
   search: 'নাম বা ফোন নম্বর খুঁজুন',
   noResults: 'কাউকে পাওয়া যায়নি',
+  ai: {
+    label: 'বিপদ সংকেত যাচাই',
+    heard: 'যে কথায় ধরা পড়ল',
+    raise: 'সতর্কতা খুলুন',
+    raised: 'সতর্কতা খোলা হয়েছে',
+    open: 'খোলা সতর্কতা আছে',
+    failed: 'খোলা যায়নি, আবার চেষ্টা করুন',
+    flagged: (n: string) => `${n} জন মায়ের বার্তায় বিপদ সংকেত, উত্তর বাকি`,
+    note: 'বার্তা পড়ে বিপদ সংকেত খোঁজা হয়, সিদ্ধান্ত ডাক্তারের।',
+  },
   msgs: {
     title: 'মায়েদের বার্তা',
     sub: 'মায়েরা লিখে বা কণ্ঠে যা পাঠিয়েছেন। উত্তর তাঁর ফোনে যায়।',
@@ -174,6 +184,16 @@ const en: ClinicCopy = {
   loadError: 'Couldn’t load the clinic’s records. Try again.',
   search: 'Search by name or phone',
   noResults: 'No one found',
+  ai: {
+    label: 'Danger-sign check',
+    heard: 'Words that flagged it',
+    raise: 'Open an alert',
+    raised: 'Alert opened',
+    open: 'An alert is already open',
+    failed: 'Could not open it, try again',
+    flagged: (n) => `Danger signs from ${n} mothers, not yet answered`,
+    note: 'Messages are read for danger signs; the doctor decides.',
+  },
   msgs: {
     title: 'Messages from mothers',
     sub: 'What mothers sent by text or voice. Your reply goes to her phone.',

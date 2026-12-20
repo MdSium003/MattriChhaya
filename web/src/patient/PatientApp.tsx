@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useLang } from '../i18n'
-import { ME, THREADS, useMessages } from '../messages'
+import { ME, saidOf, THREADS, useMessages, type Msg } from '../messages'
+import { readMessage } from '../triage/bangla'
 import { Composer, Conversation, timeOf } from '../conversation'
 import { patientCopy } from './copy'
 import './patient.css'
@@ -285,6 +286,13 @@ function Messages() {
   const s = useMessages()
   const mine = s.all.filter((m) => m.thread === ME)
   const labels = { ...p.msgs }
+  // if what she just sent reads as a danger sign, tell her what to do now, not after the clinic replies
+  const [warn, setWarn] = useState<'red' | 'amber' | null>(null)
+  const week = THREADS.find((t) => t.id === ME)?.week ?? 0
+  const check = (m: Omit<Msg, 'id' | 'at'>) => {
+    const level = readMessage(saidOf({ ...m, id: '', at: '' }), week).result?.level ?? null
+    if (level) setWarn(level)
+  }
   return (
     <aside className="pt-msgs" aria-labelledby="pt-msgs-title">
       <div className="pt-msgs-head">
@@ -295,7 +303,22 @@ function Messages() {
         </div>
       </div>
       <Conversation msgs={mine} mine="mother" lang={lang} labels={labels} />
-      <Composer thread={ME} from="mother" lang={lang} labels={labels} />
+      {warn && (
+        <div className={'pt-warn ' + warn} role="alert">
+          <strong>{warn === 'red' ? p.msgs.redTitle : p.msgs.amberTitle}</strong>
+          <p>{warn === 'red' ? p.msgs.redBody : p.msgs.amberBody}</p>
+          <div className="pt-warn-actions">
+            <a className="pt-btn pt-btn-danger" href="tel:+8801700000000">
+              <PhoneIcon />
+              {p.msgs.call}
+            </a>
+            <button type="button" className="pt-btn" onClick={() => setWarn(null)}>
+              {p.msgs.dismiss}
+            </button>
+          </div>
+        </div>
+      )}
+      <Composer thread={ME} from="mother" lang={lang} labels={labels} onSent={check} />
     </aside>
   )
 }

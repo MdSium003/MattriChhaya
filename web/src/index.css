@@ -1628,3 +1628,11 @@ h3 {
   gap: 12px;
   margin-top: 16px;
 }
+
+/* ---------- voice note transcript and the clinic's danger-sign note ---------- */
+.cv-transcript {
+  margin-top: 6px;
+  font-size: 14px;
+  font-style: italic;
+  opacity: 0.8;
+}

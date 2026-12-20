@@ -38,14 +38,34 @@ Some details:
 
 - **Bangla first.** Every screen switches between Bangla and English, including numerals and dates.
 - **Risk scoring.** Uses obstetric history, age and blood pressure (≥ 140/90, or a rise of 15 or more). Every score lists its reasons. See [`web/src/clinic/model.ts`](web/src/clinic/model.ts).
-- **Voice messages.** Mothers who cannot type can record a voice message.
+- **Voice messages.** Mothers who cannot type can record a voice message. Where the browser offers speech recognition (Chrome, Edge), the voice note is also written down in Bangla.
+- **Bangla danger-sign check.** Every message from a mother, typed or spoken, is read for the twelve danger signs, in Bangla, Banglish or English, and run through the same triage rules as the weekly call. See below.
 - **Staff-only data.** Patient tables are protected by Supabase row level security. Only accounts marked `clinic_staff` can read them.
+
+## Bangla danger-sign check
+
+Mothers write the way they speak: “সকাল থেকে মাথা খুব ব্যথা করছে”, “rokto jacche”, “বাচ্চা নড়ছে না”. [`web/src/triage/bangla.ts`](web/src/triage/bangla.ts) reads each message in six steps:
+
+1. Normalises the text: Unicode forms of য়, ড়, ঢ়, Bangla digits, hidden characters.
+2. Splits it into clauses, so “জ্বর ছিল, এখন নেই” is two thoughts.
+3. Matches phrases for the twelve danger signs, allowing one or two letters to differ in longer words (“মাথাবেথা” still means headache).
+4. Drops a sign she negates (“জ্বর নেই”, “রক্ত যাচ্ছে না”, “no bleeding”), but keeps “নড়ছে না”, where the না is the sign.
+5. Reads a blood pressure such as “১৫২/১০১”.
+6. Runs the signs, the pressure and her week through `triage()` in `clinic/model.ts`.
+
+What happens next:
+
+- **Clinic inbox.** Each flagged message shows the level, the rule and the exact words that triggered it. Conversations with unanswered red or amber messages move to the top, and staff can open an alert from a message in one click.
+- **Mother's page.** If what she sends reads as a red sign, she is told straight away to call the clinic or go to hospital, without waiting for a reply.
+
+It sorts the inbox and never decides care; the doctor does. Tests: `npm test` (Node 22.18 or later).
 
 ## Tech stack
 
 - [React 19](https://react.dev) + TypeScript, built with [Vite](https://vite.dev)
 - [React Router](https://reactrouter.com) for the three apps
 - [Supabase](https://supabase.com) for Postgres, auth and row level security
+- The browser's Web Speech API (`bn-BD`) for Bangla voice notes, where available
 - Plain CSS with no UI framework, and hand-drawn SVG charts
 - [oxlint](https://oxc.rs) for linting
 
@@ -67,7 +87,7 @@ Open http://localhost:5173.
 ### Connecting Supabase
 
 1. Create a Supabase project.
-2. Run the SQL in `web/supabase/setup.sql`, then `web/supabase/step2-login.sql`, then `web/supabase/step3-alert-actions.sql`, in the SQL Editor. All three are safe to run again. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
+2. Run the SQL in `web/supabase/setup.sql`, `step2-login.sql`, `step3-alert-actions.sql` and `step4-message-alerts.sql` (all in `web/supabase/`), in that order, in the SQL Editor. All are safe to run again. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
 3. Copy `web/.env.example` to `web/.env.local`, then fill in the values from **Project Settings → API**:
 
    ```env
@@ -98,6 +118,7 @@ Run these from `web/`:
 | `npm run build` | Type-check and build for production into `dist/` |
 | `npm run preview` | Serve the production build |
 | `npm run lint` | Lint with oxlint |
+| `npm test` | Run the danger-sign tests (Node 22.18+) |
 | `npm run seed` | Replace the demo rows in Supabase |
 | `npm run staff` | Create or update a clinic staff login |
 
@@ -141,6 +162,7 @@ Listed here as the Aethermind 2026 rules ask (section 7.2).
 | --- | --- |
 | [React](https://react.dev), [React Router](https://reactrouter.com), [Vite](https://vite.dev), TypeScript | The web app and its build |
 | [Supabase](https://supabase.com) (`@supabase/supabase-js`) | Postgres database, staff sign-in and row level security |
+| Web Speech API (built into Chrome and Edge, which send the audio to their speech service) | Writing a mother's Bangla voice note down as text |
 | [Google Fonts](https://fonts.google.com): Anek Bangla, Tiro Bangla, Instrument Sans, Instrument Serif | Type |
 | Glimmer Vale by Originkit (`web/src/GlimmerVale.tsx`) | The WebGL night-meadow scene behind the landing hero, recoloured for this site |
 | [oxlint](https://oxc.rs) | Linting |

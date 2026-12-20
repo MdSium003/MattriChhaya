@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { send, textOf, type Msg } from './messages'
+import { startTranscriber, type Transcriber } from './triage/speech'
 import { useRecorder, VoiceNote, clock } from './voice'
 
 /* One conversation and its composer, shared by the mother's page and the
@@ -41,7 +42,20 @@ export function timeOf(at: string | Date, lang: Lang) {
   return part + ' ' + t.replace(/\d/g, (x) => BN[+x])
 }
 
-export function Conversation({ msgs, mine, lang, labels }: { msgs: Msg[]; mine: Msg['from']; lang: Lang; labels: ConvLabels }) {
+export function Conversation({
+  msgs,
+  mine,
+  lang,
+  labels,
+  note,
+}: {
+  msgs: Msg[]
+  mine: Msg['from']
+  lang: Lang
+  labels: ConvLabels
+  // something to show under a message, such as the clinic's danger-sign check
+  note?: (m: Msg) => ReactNode
+}) {
   const box = useRef<HTMLDivElement>(null)
   const first = useRef(true)
   const count = msgs.length
@@ -64,11 +78,15 @@ export function Conversation({ msgs, mine, lang, labels }: { msgs: Msg[]; mine: 
             <div className={`cv-msg ${side}`}>
               <div className="cv-bubble">
                 {m.kind === 'voice' ? (
-                  <VoiceNote id={m.id} secs={m.secs ?? 10} audio={m.audio} lang={lang} label={labels.play} />
+                  <>
+                    <VoiceNote id={m.id} secs={m.secs ?? 10} audio={m.audio} lang={lang} label={labels.play} />
+                    {m.transcript && <p className="cv-transcript">“{m.transcript}”</p>}
+                  </>
                 ) : (
                   <p>{textOf(m.text, lang)}</p>
                 )}
               </div>
+              {note?.(m)}
               <time className="cv-time" dateTime={m.at}>{timeOf(m.at, lang)}</time>
             </div>
           </Fragment>
@@ -87,26 +105,55 @@ const Ico = ({ d }: { d: string }) => (
   </svg>
 )
 
-export function Composer({ thread, from, lang, labels }: { thread: string; from: Msg['from']; lang: Lang; labels: ConvLabels }) {
+export function Composer({
+  thread,
+  from,
+  lang,
+  labels,
+  onSent,
+}: {
+  thread: string
+  from: Msg['from']
+  lang: Lang
+  labels: ConvLabels
+  onSent?: (m: Omit<Msg, 'id' | 'at'>) => void
+}) {
   const [text, setText] = useState('')
   const r = useRecorder(60)
+  const words = useRef<Transcriber | null>(null)
 
+  const post = (m: Omit<Msg, 'id' | 'at'>) => {
+    send(m)
+    onSent?.(m)
+  }
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const t = text.trim()
     if (!t) return
-    send({ thread, from, kind: 'text', text: t })
+    post({ thread, from, kind: 'text', text: t })
     setText('')
   }
+  // a mother's voice note is also written down in Bangla, so the clinic can read it and check it
+  const record = () => {
+    r.start()
+    if (from === 'mother') words.current = startTranscriber('bn-BD')
+  }
+  const cancel = () => {
+    words.current?.cancel()
+    words.current = null
+    r.cancel()
+  }
   const finish = async () => {
-    const take = await r.stop()
-    if (take && take.secs >= 0.6) send({ thread, from, kind: 'voice', secs: Math.round(take.secs), audio: take.audio })
+    const [take, transcript] = await Promise.all([r.stop(), words.current?.stop() ?? Promise.resolve('')])
+    words.current = null
+    if (take && take.secs >= 0.6)
+      post({ thread, from, kind: 'voice', secs: Math.round(take.secs), audio: take.audio, transcript: transcript || undefined })
   }
 
   if (r.rec) {
     return (
       <div className="cv-compose is-rec">
-        <button type="button" className="cv-icon" onClick={() => r.cancel()} aria-label={labels.cancel} title={labels.cancel}>
+        <button type="button" className="cv-icon" onClick={cancel} aria-label={labels.cancel} title={labels.cancel}>
           <Ico d={X} />
         </button>
         <span className="cv-rec" aria-live="off">
@@ -128,7 +175,7 @@ export function Composer({ thread, from, lang, labels }: { thread: string; from:
 
   return (
     <form className="cv-compose" onSubmit={submit}>
-      <button type="button" className="cv-icon" onClick={() => r.start()} aria-label={labels.record} title={labels.record}>
+      <button type="button" className="cv-icon" onClick={record} aria-label={labels.record} title={labels.record}>
         <Ico d={MIC} />
       </button>
       <input value={text} onChange={(e) => setText(e.target.value)} placeholder={labels.placeholder} aria-label={labels.placeholder} />

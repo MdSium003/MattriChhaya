@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
-import { demoStore, type AlertStatus, type BpReading, type Patient, type Store } from './model'
+import { demoStore, type Alert, type AlertStatus, type BpReading, type Patient, type Store } from './model'
 
 /* ------------------------------------------------------------------ *
  *  One load of the whole clinic, shared by every page, read as the
@@ -13,6 +13,7 @@ type Ctx = {
   error: string | null
   enroll: (p: Patient, bp: BpReading) => Promise<void>
   setAlertStatus: (id: number, status: AlertStatus) => Promise<void>
+  raiseAlert: (a: Omit<Alert, 'id'>) => Promise<void>
 }
 
 const DataContext = createContext<Ctx | null>(null)
@@ -74,7 +75,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setStore((s) => (s ? { ...s, alerts: s.alerts.map((a) => (a.id === id ? { ...a, status, handled_at: handledAt } : a)) } : s))
   }, [])
 
-  return <DataContext.Provider value={{ store, error, enroll, setAlertStatus }}>{children}</DataContext.Provider>
+  const raiseAlert = useCallback(async (a: Omit<Alert, 'id'>) => {
+    let id = Date.now()
+    if (supabase) {
+      const { data, error } = await supabase.from('alerts').insert(a).select('id').single()
+      if (error) throw new Error(error.message)
+      id = data.id as number
+    }
+    setStore((s) => (s ? { ...s, alerts: [{ ...a, id }, ...s.alerts] } : s))
+  }, [])
+
+  return <DataContext.Provider value={{ store, error, enroll, setAlertStatus, raiseAlert }}>{children}</DataContext.Provider>
 }
 
 export function useData() {
