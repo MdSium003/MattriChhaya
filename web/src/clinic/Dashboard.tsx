@@ -1,10 +1,9 @@
 import { Link, useNavigate } from 'react-router'
-import { useAuth } from './auth'
 import { useData } from './data'
 import { ago, digits, name, num, pct } from './format'
-import { gestWeek, type Path } from './model'
+import { aspirinDue, gestWeek, type Path } from './model'
 import { TrendChart, type Point } from './TrendChart'
-import { Avatar, Level, PathTag, Status, useCopy } from './ui'
+import { Avatar, Icon, ICONS, Level, PathTag, Status, useCopy } from './ui'
 
 const DAY = 86_400_000
 const WEEK = 7 * DAY
@@ -12,7 +11,6 @@ const WEEK = 7 * DAY
 export function Dashboard() {
   const { lang, c } = useCopy()
   const { store } = useData()
-  const { staff } = useAuth()
   const nav = useNavigate()
   if (!store) return null
   const now = Date.now()
@@ -34,6 +32,7 @@ export function Dashboard() {
   const diff = Math.round((reach - weekly(WEEK).v) * 100)
   const diffText = (diff > 0 ? '+' : diff < 0 ? '−' : '±') + num(lang, Math.abs(diff)) + (lang === 'bn' ? ' পয়েন্ট' : ' pts')
   const early = store.patients.filter((p) => p.risk_level === 'high' && gestWeek(p.lmp, new Date(p.enrolled_at).getTime()) < 16).length
+  const aspirin = store.patients.filter((p) => aspirinDue(p, store.decisions, now))
 
   // twelve weeks of the weekly call, oldest first
   const trend: Point[] = Array.from({ length: 12 }, (_, i) => {
@@ -60,7 +59,7 @@ export function Dashboard() {
     <div className="cl-page">
       <header className="cl-head">
         <div>
-          <p className="cl-eyebrow">{staff?.clinic || c.clinic}</p>
+          <p className="cl-eyebrow">{lang === 'bn' ? store.settings.clinic_name_bn : store.settings.clinic_name_en}</p>
           <h1>{c.dash.title}</h1>
         </div>
       </header>
@@ -89,6 +88,22 @@ export function Dashboard() {
           <p className="cl-kpi-sub">{c.dash.kpi.earlySub}</p>
         </div>
       </section>
+
+      {aspirin.length > 0 && (
+        <section className="cl-care cl-care-list">
+          <span className="cl-care-icon" aria-hidden="true"><Icon d={ICONS.pill} size={16} /></span>
+          <p>
+            <strong>{c.aspirin.due(num(lang, aspirin.length))}</strong>
+            <span className="cl-care-people">
+              {aspirin.map((p) => (
+                <Link key={p.id} to={`/clinic/patients/${p.id}`}>
+                  {name(lang, p)} <span className="cl-meta">{c.patient.week(num(lang, gestWeek(p.lmp, now)))}</span>
+                </Link>
+              ))}
+            </span>
+          </p>
+        </section>
+      )}
 
       <div className="cl-grid">
         <section className="cl-card">

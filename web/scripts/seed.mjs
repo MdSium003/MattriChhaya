@@ -1,14 +1,15 @@
-// Fill Supabase with the showcase's demo clinic.
+// Fill Supabase with the showcase clinic.
 //
 //   npm run seed
 //
 // Reads VITE_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local. The
 // secret key bypasses row level security, so it stays on this machine and
 // is never given a VITE_ prefix (which would ship it to the browser).
-// Run the SQL in supabase/migrations first. Re-running replaces the demo rows.
+// Run the SQL in supabase/ first (setup.sql, then step2 to step6).
+// Re-running replaces every synthetic row.
 
 import { createClient } from '@supabase/supabase-js'
-import { demoStore } from '../src/clinic/model.ts'
+import { FACILITIES, SETTINGS, seedData } from './demo-data.ts'
 
 const url = process.env.VITE_SUPABASE_URL
 const key = process.env.SUPABASE_SECRET_KEY
@@ -18,7 +19,7 @@ if (!url || !key) {
 }
 
 const db = createClient(url, key, { auth: { persistSession: false } })
-const store = demoStore()
+const data = seedData()
 
 const must = (label, { error }) => {
   if (error) {
@@ -26,17 +27,28 @@ const must = (label, { error }) => {
     process.exit(1)
   }
 }
+const chunks = (rows, n = 500) => Array.from({ length: Math.ceil(rows.length / n) }, (_, i) => rows.slice(i * n, i * n + n))
 
 // children go with their patient (on delete cascade)
 must('clear demo patients', await db.from('patients').delete().eq('is_demo', true))
+must('clear facilities', await db.from('facilities').delete().gte('id', 0))
+must('clinic settings', await db.from('clinic_settings').upsert(SETTINGS))
+must('facilities', await db.from('facilities').insert(FACILITIES))
 
-must('patients', await db.from('patients').insert(store.patients))
-const chunks = (rows, n = 500) => Array.from({ length: Math.ceil(rows.length / n) }, (_, i) => rows.slice(i * n, i * n + n))
-for (const c of chunks(store.bp)) must('bp_readings', await db.from('bp_readings').insert(c))
-for (const c of chunks(store.checkins)) must('checkins', await db.from('checkins').insert(c))
-for (const c of chunks(store.alerts.map(({ id: _id, ...a }) => a))) must('alerts', await db.from('alerts').insert(c))
+must('patients', await db.from('patients').insert(data.patients))
+for (const c of chunks(data.bp)) must('bp_readings', await db.from('bp_readings').insert(c))
+for (const c of chunks(data.checkins)) must('checkins', await db.from('checkins').insert(c))
+for (const c of chunks(data.alerts.map(({ id: _id, ...a }) => a))) must('alerts', await db.from('alerts').insert(c))
+must('care decisions', await db.from('care_decisions').insert(data.decisions))
+must('outcomes', await db.from('outcomes').insert(data.outcomes))
+must('messages', await db.from('messages').insert(data.messages))
+// the alert trigger has just texted the doctor for every red alert, stamped
+// with today's time; replace those with the history, at the alerts' own times
+must('clear outbox', await db.from('outbox').delete().gte('id', 0))
+for (const c of chunks(data.outbox)) must('outbox', await db.from('outbox').insert(c))
 
 console.log(
-  `Seeded ${store.patients.length} patients, ${store.bp.length} BP readings, ` +
-    `${store.checkins.length} check-ins, ${store.alerts.length} alerts.`,
+  `Seeded ${data.patients.length} patients, ${data.bp.length} BP readings, ${data.checkins.length} check-ins, ` +
+    `${data.alerts.length} alerts, ${data.messages.length} messages, ${data.outcomes.length} outcomes, ` +
+    `${data.decisions.length} aspirin reviews, ${FACILITIES.length} facilities.`,
 )

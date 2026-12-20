@@ -1,7 +1,4 @@
 import { useState } from 'react'
-import { ME, send } from '../messages'
-import { supabase } from '../lib/supabase'
-import { Link } from 'react-router'
 import { useLang } from '../i18n'
 
 type Screen = 'ask' | 'yes' | 'no'
@@ -15,32 +12,21 @@ export function Phone() {
   const p = t.how.phone
   const [screen, setScreen] = useState<Screen>('ask')
   const [path, setPath] = useState<1 | 2>(1)
-  const [error, setError] = useState(false)
   const bn = lang === 'bn'
   const samplePrompt = bn ? 'আজ কি রক্তপাত হচ্ছে?' : 'Are you bleeding today?'
   const keys = lang === 'bn' ? KEYS_BN : KEYS_EN
 
+  // a sketch of the call, on this page only: nothing is sent anywhere
   const press = (i: number) => {
     if (screen !== 'ask' || i > 1) return
-    try {
-      if (!supabase) send({
-        thread: ME, from: 'mother', kind: 'text', path,
-        text: i === 0
-          ? { bn: 'রক্তপাত হচ্ছে।', en: 'I am bleeding.' }
-          : { bn: 'আজ ভালো আছি।', en: 'I feel well today.' },
-      })
-      setError(false)
-      setScreen(i === 0 ? 'yes' : 'no')
-    } catch {
-      setError(true)
-    }
+    setScreen(i === 0 ? 'yes' : 'no')
   }
 
   return (
     <div className="phone" aria-label={p.keysLabel}>
-      <div className="phone-opts">
-        <button type="button" aria-pressed={path === 1} onClick={() => { setPath(1); setScreen('ask'); setError(false) }}>{bn ? 'সাপ্তাহিক কল' : 'Weekly call'}</button>
-        <button type="button" aria-pressed={path === 2} onClick={() => { setPath(2); setScreen('ask'); setError(false) }}>{bn ? 'মিসড কলের পর ফিরতি কল' : 'Missed-call callback'}</button>
+      <div className="phone-path" role="group" aria-label={bn ? 'কলের ধরন' : 'Call type'}>
+        <button type="button" aria-pressed={path === 1} onClick={() => { setPath(1); setScreen('ask') }}>{bn ? 'সাপ্তাহিক কল' : 'Weekly call'}</button>
+        <button type="button" aria-pressed={path === 2} onClick={() => { setPath(2); setScreen('ask') }}>{bn ? 'মিসড কলের পর ফিরতি কল' : 'Missed-call callback'}</button>
       </div>
       <div className="phone-speaker" aria-hidden="true" />
       <div className="phone-screen" role="status" aria-live="polite">
@@ -60,12 +46,10 @@ export function Phone() {
         {screen === 'yes' && (
           <>
             <span className="phone-alert">{p.alert}</span>
-            <p className="phone-msg">{supabase
-              ? (bn ? 'নমুনা ফলাফল: রক্তপাতের জন্য লাল সতর্কতা।' : 'Sample outcome: red alert for bleeding.')
-              : (bn ? 'ডেমো ক্লিনিক ড্যাশবোর্ডে রক্তপাতের জন্য লাল সতর্কতা যোগ হয়েছে।' : 'A red alert for bleeding was added to the demo clinic dashboard.')}</p>
+            <p className="phone-msg">{bn ? 'ডাক্তারের কাছে রক্তপাতের লাল সতর্কতা যায়, আর পরিবারের ফোনে এসএমএস।' : 'The doctor gets a red alert for bleeding, and her family an SMS.'}</p>
           </>
         )}
-        {screen === 'no' && <p className="phone-msg">{bn ? 'ডেমো রিপোর্টে রক্তপাত নেই।' : 'The demo report records no bleeding.'}</p>}
+        {screen === 'no' && <p className="phone-msg">{bn ? 'ধন্যবাদ। পরের সপ্তাহে আবার কল আসবে।' : 'Thank you. The next call comes next week.'}</p>}
       </div>
       <div className="phone-nav">
         <button type="button" onClick={() => setScreen('ask')}>{p.back}</button>
@@ -90,9 +74,7 @@ export function Phone() {
           </button>
         ))}
       </div>
-      {error && <p role="alert">{bn ? 'ডেমো রিপোর্ট সংরক্ষণ করা যায়নি।' : 'The demo report could not be saved.'}</p>}
-      <p>{bn ? 'সিমুলেশন। কোনো ফোনকল বা এসএমএস পাঠানো হয় না।' : 'Simulation. Phone calls and SMS delivery are disabled.'}</p>
-      {!supabase && screen === 'yes' && <Link to="/clinic">{bn ? 'ডেমো ড্যাশবোর্ড' : 'Demo dashboard'}</Link>}
+      <p className="phone-note">{bn ? 'সিমুলেশন। কোনো ফোনকল বা এসএমএস পাঠানো হয় না।' : 'Simulation. Phone calls and SMS delivery are disabled.'}</p>
     </div>
   )
 }

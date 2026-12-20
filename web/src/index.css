@@ -154,7 +154,16 @@ a {
   border-bottom: 1px solid rgb(238 240 245 / 0.08);
   color: var(--night-text);
 }
+.logo {
+  flex: none;
+  border-radius: 23%;
+  box-shadow: 0 0 0 0.5px rgb(31 27 22 / 0.12), 0 1px 3px rgb(31 27 22 / 0.18);
+  user-select: none;
+}
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: 'Tiro Bangla', serif;
   font-size: 24px;
   line-height: 1;
@@ -477,6 +486,53 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.phone-path {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #2a2c33;
+}
+.phone-path button {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #a3a8b3;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
+}
+.phone-path button:hover {
+  color: #d9dce3;
+}
+.phone-path button[aria-pressed='true'] {
+  background: #3a3d46;
+  color: #f2f3f6;
+  box-shadow: inset 0 0 0 1px var(--rose);
+}
+.phone-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  color: #8f95a3;
+}
+.phone-error {
+  color: #ff8a8f;
+}
+.phone-link {
+  align-self: center;
+  font-size: 13px;
+  color: var(--rose);
+}
+.key:disabled {
+  cursor: default;
 }
 .phone-speaker {
   align-self: center;

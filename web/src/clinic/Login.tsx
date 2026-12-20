@@ -5,6 +5,7 @@ import { NIGHT } from '../scene'
 import { useLang } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './auth'
+import { Logo } from '../components/Logo'
 import { Icon, ICONS, ThemeSwitch, useCopy } from './ui'
 
 export function Login() {
@@ -45,7 +46,7 @@ export function Login() {
       <section className="cl-login-art" aria-hidden="true">
         <GlimmerVale {...NIGHT} speed={30} style={{ minWidth: 0, minHeight: 0 }} />
         <div className="cl-login-quote">
-          <span className="cl-login-brand">মাতৃছায়া</span>
+          <span className="cl-login-brand"><Logo size={44} />মাতৃছায়া</span>
           <p>{c.auth.side}</p>
         </div>
       </section>

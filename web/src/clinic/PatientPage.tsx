@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { RiskExplanation } from './RiskExplanation'
+import { AspirinReview, OutcomeForm, RecordVisit, ReferralPicker } from './Care'
 import { BpChart } from './BpChart'
 import { useData } from './data'
 import { ago, date, digits, name, num, village } from './format'
@@ -10,8 +11,9 @@ import { Avatar, Icon, ICONS, Level, PathTag, Status, useCopy } from './ui'
 export function PatientPage() {
   const { id } = useParams()
   const { lang, c } = useCopy()
-  const { store } = useData()
+  const { store, portalSession } = useData()
   const [saved, setSaved] = useState<AlertStatus | null>(null)
+  const [opening, setOpening] = useState(false)
   const p = store?.patients.find((x) => x.id === id)
   if (!store || !p) {
     return (
@@ -28,11 +30,27 @@ export function PatientPage() {
   const alerts = store.alerts.filter((a) => a.patient_id === p.id)
   const openAlerts = alerts.filter((a) => a.status === 'open')
   const checkins = store.checkins.filter((k) => k.patient_id === p.id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
-  const enrollWeek = gestWeek(p.lmp, new Date(p.enrolled_at).getTime())
-  const earlyReview = p.risk_level === 'high' && enrollWeek < 16
+  const outcome = store.outcomes.find((o) => o.patient_id === p.id)
   const maxW = Math.max(0.01, ...p.risk_reasons.map((r) => r.weight))
   const tel = (n: string) => 'tel:+88' + n.replace(/^(\+?88)/, '')
   const handled = alerts.filter((a) => a.status !== 'open').slice(0, 5)
+  const facility = (id?: number | null) => store.facilities.find((f) => f.id === id)
+  // her page as she sees it, opened with a short-lived session
+  const openPortal = async () => {
+    setOpening(true)
+    const tab = window.open('about:blank', '_blank')
+    try {
+      const token = await portalSession(p.id)
+      const url = `/patient?session=${encodeURIComponent(token)}`
+      // where new tabs are blocked, open it here instead
+      if (tab) tab.location.href = url
+      else window.location.assign(url)
+    } catch {
+      tab?.close()
+    } finally {
+      setOpening(false)
+    }
+  }
 
   return (
     <div className="cl-page">
@@ -44,14 +62,14 @@ export function PatientPage() {
           <h1>{name(lang, p)}</h1>
           <p className="cl-facts">
             <Level level={p.risk_level} />
-            <span>{c.patient.week(num(lang, week))}</span>
+            <span>{outcome ? c.patient.delivered : c.patient.week(num(lang, week))}</span>
             <span>{c.patient.age(num(lang, p.age))}</span>
             <span>{village(lang, p.village)}</span>
             <span className="cl-num">{digits(lang, p.phone)}</span>
           </p>
           </div>
         </div>
-        {!p.is_demo && <div className="cl-actions">
+        <div className="cl-actions">
           <a className="cl-btn cl-btn-primary" href={tel(p.phone)}>
             <Icon d={ICONS.phone} />
             {c.patient.call}
@@ -61,12 +79,17 @@ export function PatientPage() {
               {c.patient.family}
             </a>
           )}
-        </div>}
+          <button type="button" className="cl-btn" onClick={openPortal} disabled={opening} title={c.patient.portalHint}>
+            <Icon d={ICONS.portal} size={16} />
+            {c.patient.portal}
+          </button>
+        </div>
       </header>
 
       {openAlerts.map((a) => (
         <AlertBanner key={a.id} alert={a} onSaved={setSaved} />
       ))}
+      <AspirinReview p={p} />
       {saved && (
         <p className="cl-saved" role="status">
           <Icon d={ICONS.check} size={16} />
@@ -93,8 +116,7 @@ export function PatientPage() {
             <span className="cl-muted">/ {num(lang, 100)}</span>
           </p>
           <div className="cl-meter" aria-hidden="true"><span style={{ width: `${p.risk_score}%` }} /></div>
-          {latestBp && p.is_demo && <RiskExplanation age={p.age} systolic={latestBp.systolic} diastolic={latestBp.diastolic} />}
-          {earlyReview && <p className="cl-note">{c.patient.earlyReview}</p>}
+          {latestBp && <RiskExplanation age={p.age} systolic={latestBp.systolic} diastolic={latestBp.diastolic} />}
           {alerts.length > 0 && (
             <>
               <h3 className="cl-sub">{c.patient.rules}</h3>
@@ -125,6 +147,11 @@ export function PatientPage() {
         </aside>
       </div>
 
+      <div className="cl-grid cl-grid-even">
+        {!outcome && <RecordVisit p={p} />}
+        <OutcomeForm p={p} />
+      </div>
+
       <section className="cl-card">
         <div className="cl-card-head cl-card-head-tight">
           <h2>{c.patient.timeline}</h2>
@@ -150,6 +177,7 @@ export function PatientPage() {
                   <Level level={a.level} />
                   <span>{c.rule[a.rule] ?? a.rule}</span>
                   <Status status={a.status} />
+                  {facility(a.referred_to) && <span className="cl-meta">{lang === 'bn' ? facility(a.referred_to)!.name_bn : facility(a.referred_to)!.name_en}</span>}
                   <span className="cl-meta">{ago(lang, a.handled_at ?? a.created_at)}</span>
                 </li>
               ))}
@@ -168,14 +196,15 @@ export function PatientPage() {
    with the time and the staff member, and the alert leaves the open list. */
 function AlertBanner({ alert: a, onSaved }: { alert: Alert; onSaved: (s: AlertStatus) => void }) {
   const { lang, c } = useCopy()
-  const { setAlertStatus } = useData()
+  const { store, setAlertStatus } = useData()
   const [busy, setBusy] = useState<AlertStatus | null>(null)
   const [failed, setFailed] = useState(false)
-  const act = async (status: AlertStatus) => {
+  const [referring, setReferring] = useState(false)
+  const act = async (status: AlertStatus, referral?: { to: number; note: string }) => {
     setBusy(status)
     setFailed(false)
     try {
-      await setAlertStatus(a.id, status)
+      await setAlertStatus(a.id, status, referral)
       onSaved(status)
     } catch {
       setFailed(true)
@@ -196,11 +225,17 @@ function AlertBanner({ alert: a, onSaved }: { alert: Alert; onSaved: (s: AlertSt
       </p>
       <div className="cl-banner-actions" role="group" aria-label={c.alertActions.label}>
         {choices.map((s) => (
-          <button key={s} type="button" className="cl-btn cl-btn-sm" disabled={busy !== null} aria-busy={busy === s} onClick={() => act(s)}>
+          <button key={s} type="button" className="cl-btn cl-btn-sm" disabled={busy !== null} aria-busy={busy === s}
+            aria-expanded={s === 'referred' ? referring : undefined}
+            onClick={() => (s === 'referred' && store?.facilities.length ? setReferring((r) => !r) : act(s))}>
             {c.alertActions[s]}
           </button>
         ))}
       </div>
+      {referring && store && (
+        <ReferralPicker facilities={store.facilities} busy={busy !== null} onCancel={() => setReferring(false)}
+          onPick={(to, note) => act('referred', { to, note })} />
+      )}
     </div>
   )
 }

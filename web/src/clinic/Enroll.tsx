@@ -6,7 +6,6 @@ import { num, village } from './format'
 import { gestWeek, HISTORY, scoreRisk, type Patient } from './model'
 import { Level, useCopy } from './ui'
 
-const VILLAGES = ['Kaliakair', 'Sreepur', 'Tongi', 'Kapasia', 'Kaliganj', 'Joydebpur', 'Konabari', 'Mouchak']
 // Bangla digits typed on a phone keyboard count too
 const ascii = (s: string) => s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).trim()
 const PHONE = /^(\+?88)?01[3-9]\d{8}$/
@@ -24,7 +23,9 @@ const EMPTY: Form = {
 export function Enroll() {
   const { lang, c } = useCopy()
   const e = c.enroll
-  const { enroll } = useData()
+  const { store, enroll } = useData()
+  // the areas the clinic already serves, as suggestions
+  const villages = [...new Set(store?.patients.map((p) => p.village))].sort()
   const [f, setF] = useState<Form>(EMPTY)
   const [errors, setErrors] = useState<Partial<Record<keyof typeof e.errors, string>>>({})
   const [saving, setSaving] = useState(false)
@@ -43,6 +44,7 @@ export function Enroll() {
     const dia = Number(ascii(f.dia))
     const err: typeof errors = {}
     if (!f.name.trim()) err.name = e.errors.name
+    if (!f.village.trim()) err.village = e.errors.village
     if (!Number.isInteger(age) || !(age >= 12 && age <= 55)) err.age = e.errors.age
     if (!PHONE.test(phone) || (family && !PHONE.test(family))) err.phone = e.errors.phone
     if (weekNow === null || !Number.isFinite(weekNow) || f.lmp > new Date().toLocaleDateString('sv-SE') || weekNow < 0 || weekNow > 42) err.lmp = e.errors.lmp
@@ -60,7 +62,7 @@ export function Enroll() {
     const p: Patient = {
       id: 'p-' + crypto.randomUUID(),
       name_bn: f.name.trim(), name_en: f.name.trim(), age, phone, family_phone: family || null,
-      village: f.village.trim() || 'Kaliakair', lmp: f.lmp, enrolled_at: now,
+      village: f.village.trim(), lmp: f.lmp, enrolled_at: now,
       gravida, parity: parity, history,
       risk_level: risk.level, risk_score: risk.score, risk_reasons: risk.reasons,
       dropout_risk: 0.1, dropout_reasons: family ? [] : ['no_family_phone'],
@@ -95,7 +97,7 @@ export function Enroll() {
             <span>{c.patient.score} {num(lang, done.risk_score)}</span>
             <span>{c.patient.week(num(lang, w))}</span>
           </p>
-          {done.risk_level === 'high' && w < 16 && <p className="cl-note">{c.patient.earlyReview}</p>}
+          {done.risk_level === 'high' && w < 16 && <p className="cl-note">{c.aspirin.title}: {c.aspirin.body(num(lang, w), num(lang, 16 - w))}</p>}
           <ul className="cl-rules">
             {done.risk_reasons.map((r) => <li key={r.code}>{c.reason[r.code] ?? r.code}</li>)}
           </ul>
@@ -117,7 +119,7 @@ export function Enroll() {
         <div>
           <h1>{e.title}</h1>
           <p className="cl-lede">{e.sub}</p>
-          <p className="cl-muted">{lang === 'bn' ? 'ডেমোর জন্য শুধু কাল্পনিক তথ্য দিন।' : 'Use fictional details for this demo.'}</p>
+          <p className="cl-muted">{e.fictional}</p>
         </div>
       </header>
 
@@ -130,7 +132,8 @@ export function Enroll() {
             <label>
               {e.f.village}
               <input maxLength={80} list="cl-villages" value={f.village} onChange={(x) => set('village', x.target.value)} />
-              <datalist id="cl-villages">{VILLAGES.map((v) => <option key={v} value={v}>{village(lang, v)}</option>)}</datalist>
+              <datalist id="cl-villages">{villages.map((v) => <option key={v} value={v}>{village(lang, v)}</option>)}</datalist>
+              {err('village')}
             </label>
             <label>{e.f.phone}<input inputMode="tel" value={f.phone} onChange={(x) => set('phone', x.target.value)} placeholder="01XXXXXXXXX" />{err('phone')}</label>
             <label>{e.f.family}<input inputMode="tel" value={f.family} onChange={(x) => set('family', x.target.value)} /><span className="cl-hint">{e.f.familyHint}</span></label>

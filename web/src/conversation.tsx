@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { extractSigns, localAI, transcribeBangla } from './lib/ai'
-import { send, saidOf, textOf, type Msg } from './messages'
+import { saidOf, type Draft, type Msg } from './messages'
 import { groundModelSigns } from './triage/bangla'
 import { startTranscriber, type Transcriber } from './triage/speech'
 import { useRecorder, VoiceNote, clock } from './voice'
@@ -52,7 +52,7 @@ export function Conversation({
   note,
 }: {
   msgs: Msg[]
-  mine: Msg['from']
+  mine: Msg['sender']
   lang: Lang
   labels: ConvLabels
   // something to show under a message, such as the clinic's danger-sign check
@@ -67,31 +67,31 @@ export function Conversation({
     if (!el) return
     el.scrollTo({ top: el.scrollHeight, behavior: first.current ? 'auto' : 'smooth' })
     first.current = false
-  }, [count, msgs[0]?.thread])
+  }, [count, msgs[0]?.patient_id])
 
   return (
     <div className="cv-list" ref={box} role="log" aria-live="polite">
       {msgs.map((m, i) => {
-        const newDay = i === 0 || dayKey(msgs[i - 1].at) !== dayKey(m.at)
-        const side = m.from === mine ? 'mine' : 'theirs'
+        const newDay = i === 0 || dayKey(msgs[i - 1].created_at) !== dayKey(m.created_at)
+        const side = m.sender === mine ? 'mine' : 'theirs'
         return (
           <Fragment key={m.id}>
-            {newDay && <p className="cv-day">{dayLabel(m.at, lang, labels)}</p>}
+            {newDay && <p className="cv-day">{dayLabel(m.created_at, lang, labels)}</p>}
             <div className={`cv-msg ${side}`}>
               <div className="cv-bubble">
                 {m.kind === 'voice' ? (
                   <>
-                    <VoiceNote id={m.id} secs={m.secs ?? 10} audio={m.audio} lang={lang} label={labels.play} />
+                    <VoiceNote id={m.id} secs={m.secs ?? 10} audio={m.audio ?? undefined} lang={lang} label={labels.play} />
                     {m.transcript && <p className="cv-transcript">“{m.transcript}”</p>}
-                    {m.speechModel && <p className="cv-transcript">{m.speechModel.split('/').at(-1)}</p>}
-                    {m.speechReview && <p className="cv-transcript">{lang === 'bn' ? 'মানুষের পর্যালোচনা দরকার' : 'Needs manual review'}</p>}
+                    {m.speech_model && <p className="cv-transcript cv-model">{m.speech_model.split('/').at(-1)}</p>}
+                    {m.speech_review && <p className="cv-transcript">{lang === 'bn' ? 'মানুষের পর্যালোচনা দরকার' : 'Needs manual review'}</p>}
                   </>
                 ) : (
-                  <p>{textOf(m.text, lang)}</p>
+                  <p>{m.body}</p>
                 )}
               </div>
               {note?.(m)}
-              <time className="cv-time" dateTime={m.at}>{timeOf(m.at, lang)}</time>
+              <time className="cv-time" dateTime={m.created_at}>{timeOf(m.created_at, lang)}</time>
             </div>
           </Fragment>
         )
@@ -110,17 +110,15 @@ const Ico = ({ d }: { d: string }) => (
 )
 
 export function Composer({
-  thread,
   from,
   lang,
   labels,
-  onSent,
+  onSend,
 }: {
-  thread: string
-  from: Msg['from']
+  from: Msg['sender']
   lang: Lang
   labels: ConvLabels
-  onSent?: (m: Omit<Msg, 'id' | 'at'>) => void
+  onSend: (draft: Draft) => Promise<void>
 }) {
   const [text, setText] = useState('')
   const r = useRecorder(localAI ? 29 : 60)
@@ -129,27 +127,27 @@ export function Composer({
   const [error, setError] = useState('')
   useEffect(() => () => words.current?.cancel(), [])
 
-  const storageError = lang === 'bn' ? 'বার্তা সংরক্ষণ করা যায়নি।' : 'The message could not be saved.'
+  const saveError = lang === 'bn' ? 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'The message could not be sent. Try again.'
 
-  const post = (m: Omit<Msg, 'id' | 'at'>) => {
+  const post = async (d: Draft) => {
     try {
-      send(m)
+      await onSend(d)
     } catch {
-      setError(storageError)
+      setError(saveError)
       return false
     }
     setError('')
-    onSent?.(m)
     return true
   }
-  const modelCandidates = async (message: Omit<Msg, 'id' | 'at'>) => {
-    const report = saidOf({ ...message, id: '', at: '' })
-    if (!localAI || message.from !== 'mother' || !report) return
+  // the language model's candidates travel with her message, for the clinic to check
+  const modelCandidates = async (d: Draft) => {
+    const report = saidOf({ kind: d.kind, body: d.body ?? null, transcript: d.transcript ?? null, speech_review: !!d.speech_review })
+    if (from !== 'mother' || !report) return
     try {
       const result = await extractSigns(report, AbortSignal.timeout(17000))
-      if (result.status === 'ok') message.modelSigns = groundModelSigns(report, result.signs)
+      if (result.status === 'ok') d.model_signs = groundModelSigns(report, result.signs)
     } catch {
-      // The local phrase matcher can still process the report.
+      // The phrase reader still checks the report.
     }
   }
 
@@ -157,10 +155,10 @@ export function Composer({
     e.preventDefault()
     const t = text.trim()
     if (!t || busy) return
-    const message = { thread, from, kind: 'text' as const, text: t }
+    const d: Draft = { kind: 'text', body: t }
     setBusy(true)
-    await modelCandidates(message)
-    if (post(message)) setText('')
+    await modelCandidates(d)
+    if (await post(d)) setText('')
     setBusy(false)
   }
   // a mother's voice note is also written down in Bangla, so the clinic can read it and check it
@@ -177,22 +175,23 @@ export function Composer({
     words.current = null
     r.cancel()
   }
-  const sendAudio = async (audio: string, secs?: number, transcript?: string) => {
-    const message: Omit<Msg, 'id' | 'at'> = { thread, from, kind: 'voice', audio, secs, transcript }
-    if (from === 'mother' && localAI) {
+  const sendAudio = async (audio: string, secs?: number, heard?: string) => {
+    const d: Draft = { kind: 'voice', audio, secs: secs ?? null }
+    // a mother's voice note is written down in Bangla, so the clinic can read it and check it
+    if (from === 'mother') {
       const signal = AbortSignal.timeout(180000)
       try {
         const blob = await (await fetch(audio, { signal })).blob()
-        const speech = await transcribeBangla(blob, signal)
-        message.transcript = speech.transcript || undefined
-        message.speechModel = speech.model
-        message.speechReview = speech.status === 'review'
+        const speech = await transcribeBangla(blob, signal, heard)
+        d.transcript = speech.transcript || null
+        d.speech_model = speech.model
+        d.speech_review = speech.status === 'review'
       } catch {
-        message.speechReview = true
+        d.speech_review = true
       }
     }
-    await modelCandidates(message)
-    post(message)
+    await modelCandidates(d)
+    await post(d)
   }
 
   const fileInput = useRef<HTMLInputElement>(null)
@@ -250,8 +249,8 @@ export function Composer({
 
   return (
     <>
-    {error && <p role="alert">{error}</p>}
-    {busy && localAI && <p role="status">{lang === 'bn' ? 'অডিও প্রক্রিয়া চলছে…' : 'Processing audio…'}</p>}
+    {error && <p className="cv-error" role="alert">{error}</p>}
+    {busy && from === 'mother' && <p className="cv-status" role="status">{lang === 'bn' ? 'পাঠানো হচ্ছে…' : 'Sending…'}</p>}
     <form className="cv-compose" onSubmit={submit}>
       <button type="button" className="cv-icon" onClick={record} disabled={busy} aria-label={labels.record} title={labels.record}>
         <Ico d={MIC} />

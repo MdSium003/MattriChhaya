@@ -9,11 +9,25 @@ const HIGH = 0.4
 
 export function CallList() {
   const { lang, c } = useCopy()
-  const { store } = useData()
+  const { store, recordVisit, runWeeklyCalls } = useData()
   const [filter, setFilter] = useState<'all' | 'high'>('high')
-  // called today is kept for this visit only: a showcase, not a record
-  const [called, setCalled] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState<Set<string>>(new Set())
+  const [run, setRun] = useState<{ done: number; total: number; result?: { answered: number; alerts: number; total: number } } | null>(null)
   if (!store) return null
+  const reachedToday = (iso: string | null) => !!iso && Date.now() - Date.parse(iso) < 86_400_000
+  const reached = async (id: string) => {
+    setBusy((s) => new Set(s).add(id))
+    try {
+      await recordVisit(id, null, null)
+    } finally {
+      setBusy((s) => { const n = new Set(s); n.delete(id); return n })
+    }
+  }
+  const startRound = async () => {
+    setRun({ done: 0, total: 0 })
+    const result = await runWeeklyCalls((done, total) => setRun({ done, total }))
+    setRun((r) => ({ done: r?.done ?? 0, total: result.total, result }))
+  }
 
   const list = store.patients
     .filter((p) => gestWeek(p.lmp) < 42)
@@ -27,6 +41,13 @@ export function CallList() {
         <div>
           <h1>{c.calls.title}</h1>
           <p className="cl-lede">{c.calls.sub}</p>
+        </div>
+        <div className="cl-run">
+          <button type="button" className="cl-btn cl-btn-primary" onClick={startRound} disabled={!!run && !run.result}>
+            <Icon d={ICONS.play} size={14} />
+            {run && !run.result ? c.calls.running(num(lang, run.done), num(lang, run.total)) : c.calls.run}
+          </button>
+          {run?.result && <span className="cl-meta" role="status">{c.calls.ran(num(lang, run.result.total), num(lang, run.result.answered), num(lang, run.result.alerts))}</span>}
         </div>
         <div className="cl-seg" role="group">
           <button type="button" aria-pressed={filter === 'high'} onClick={() => setFilter('high')}>
@@ -56,7 +77,7 @@ export function CallList() {
             </thead>
             <tbody>
               {list.map((p) => {
-                const done = called.has(p.id)
+                const done = reachedToday(p.last_contact_at)
                 return (
                   <tr key={p.id} className={done ? 'is-done' : undefined}>
                     <td>
@@ -80,21 +101,13 @@ export function CallList() {
                     <td className="cl-why">{p.dropout_reasons.map((r) => c.dropout[r] ?? r).join(', ') || '—'}</td>
                     <td className="cl-nowrap cl-muted">{p.last_contact_at ? ago(lang, p.last_contact_at) : c.calls.never}</td>
                     <td className="cl-row-act">
-                      {p.is_demo ? (
-                        <button
-                          type="button"
-                          className="cl-btn cl-btn-sm"
-                          disabled={done}
-                          onClick={() => setCalled((s) => new Set(s).add(p.id))}
-                        >
-                          {done ? c.calls.done : lang === 'bn' ? 'কল সিমুলেশন' : 'Simulate call'}
-                        </button>
-                      ) : (
-                        <a className="cl-btn cl-btn-sm cl-btn-primary" href={'tel:+88' + p.phone.replace(/^(\+?88)/, '')}>
-                          <Icon d={ICONS.phone} size={16} />
-                          {c.calls.call}
-                        </a>
-                      )}
+                      <a className="cl-btn cl-btn-sm" href={'tel:+88' + p.phone.replace(/^(\+?88)/, '')}>
+                        <Icon d={ICONS.phone} size={16} />
+                        {c.calls.call}
+                      </a>
+                      <button type="button" className="cl-btn cl-btn-sm" disabled={done || busy.has(p.id)} onClick={() => reached(p.id)}>
+                        {done ? <><Icon d={ICONS.check} size={14} />{c.calls.done}</> : c.calls.reached}
+                      </button>
                     </td>
                   </tr>
                 )

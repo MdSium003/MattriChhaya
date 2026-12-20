@@ -4,7 +4,7 @@
 
 MattriChhaya is a Bangla voice and SMS follow-up prototype for private maternity clinics in Bangladesh. The proposed service includes weekly check-ins, missed-call callbacks and family SMS.
 
-> This repository is a working showcase: the landing site, the clinic dashboard and the mother's portal. The local showcase connects simulated calls and browser messages to the clinic dashboard. Live call and SMS delivery require a provider. Use only synthetic data in either configuration.
+> This repository is a working showcase: the landing site, the clinic dashboard and the mother's portal, all backed by Supabase. Calls and SMS go through a stand-in gateway that records what it would have sent in the clinic's outbox; live delivery needs a licensed provider. Use only synthetic data.
 
 ## Why
 
@@ -24,15 +24,15 @@ The proposed phone service has three contact paths:
 | 2. Missed call | Mother | If something feels wrong, she gives a missed call at any hour and the clinic calls her back. |
 | 3. Family SMS | Family | When a danger sign is reported, the family gets an SMS saying what happened and where to go. |
 
-In the local demo, a matching message creates a dashboard alert with the rule that fired. **The doctor always decides.**
+A message that matches a rule creates a dashboard alert with the rule that fired, and a red alert texts the doctor and the family through the gateway. **The doctor always decides.**
 
 ## What's in the app
 
 | Route | For | What it does |
 | --- | --- | --- |
 | `/` | Clinics and the public | Landing page in Bangla and English, with an interactive phone demo of the weekly call and a pilot application form |
-| `/clinic` | Doctors and front desk | Open alerts, weekly call reach, a 12-week trend, a call list sorted by dropout risk, mother profiles with BP charts, enrolment and messages |
-| `/patient` | Mothers | Pregnancy progress, blood pressure history, next check-up, danger signs, and text or voice messages to the clinic |
+| `/clinic` | Doctors and front desk | Open alerts, the aspirin window, weekly call reach, a call list sorted by dropout risk with a weekly call round, mother profiles with BP charts, visits, referrals to EmONC facilities and birth outcomes, enrolment, messages, the pilot report and the gateway outbox |
+| `/patient` | Mothers | Sign-in by SMS code; pregnancy progress, blood pressure history, next check-up, danger signs, and text or voice messages to the clinic |
 
 Some details:
 
@@ -40,7 +40,10 @@ Some details:
 - **Risk scoring.** Uses obstetric history, age and blood pressure to produce a heuristic demo score. Every score lists its reasons. The prototype requires clinician validation before use with patients. See [`web/src/clinic/model.ts`](web/src/clinic/model.ts).
 - **Voice messages.** Mothers who cannot type can record a voice message. The local AI build transcribes recordings with Whisper-BN. The standalone showcase uses browser speech recognition where available.
 - **Bangla danger-sign check.** Every message from a mother, typed or spoken, is read for the twelve danger signs, in Bangla, Banglish or English, and run through the same triage rules as the weekly call. See below.
-- **Staff-only data.** Patient tables are protected by Supabase row level security. Only accounts marked `clinic_staff` can read them.
+- **Staff-only data.** Patient tables are protected by Supabase row level security. Only accounts marked `clinic_staff` can read them. Mothers reach only their own record, through database functions that check a session created by an SMS code.
+- **Aspirin window.** A high-risk mother under 16 weeks is flagged until the doctor records a decision (prescribed, not indicated, declined), per ASPRE and NICE NG133.
+- **Pilot report.** ANC4+ among delivered mothers, high risk flagged before 16 weeks, red alert to action time, and births kept at the clinic, each against its target.
+- **Stand-ins until the real services run.** [`web/src/lib/ai.ts`](web/src/lib/ai.ts) answers like the local AI service when `VITE_LOCAL_AI` is off, and labels its output as a test model. [`web/src/lib/gateway.ts`](web/src/lib/gateway.ts) plays the SMS/IVR provider while `clinic_settings.gateway_mode` is `mock`; every message is still written to `public.outbox`.
 
 ## Bangla danger-sign check
 
@@ -55,7 +58,7 @@ Mothers write the way they speak: “সকাল থেকে মাথা খ�
 
 What happens next:
 
-- **Clinic inbox.** Each flagged message shows the level, the rule and the exact words that triggered it. Conversations with unanswered red or amber messages move to the top. New reports from the sample mother trigger dashboard alerts automatically.
+- **Clinic inbox.** Each flagged message shows the level, the rule and the exact words that triggered it. Conversations with unanswered red or amber messages move to the top. A mother's report that matches a rule opens a dashboard alert automatically.
 - **Mother's page.** If what she sends reads as a red sign, she is told straight away to call the clinic or go to hospital, without waiting for a reply.
 
 It sorts the inbox and never decides care; the doctor does. Tests: `npm test` (Node 22.18 or later).
@@ -86,12 +89,12 @@ npm run dev
 
 Open http://localhost:5173.
 
-**Supabase is optional.** Without it, the clinic dashboard generates the same demo data in the browser, so you can try everything locally. The sample mother portal at `/patient/login` opens without requesting a phone number. Messages and clinic demo changes persist in this browser. In Supabase mode, the staff dashboard reads its database and browser-only messages stay out of that workspace.
+**Supabase is required.** Every record the app shows, from patients to messages, lives in the database; the app generates no data of its own.
 
 ### Connecting Supabase
 
 1. Create a Supabase project.
-2. Run the SQL in `web/supabase/setup.sql`, `step2-login.sql`, `step3-alert-actions.sql`, `step4-message-alerts.sql` and `step5-atomic-enrolment.sql` (all in `web/supabase/`), in that order, in the SQL Editor. For a fresh database, prefer applying the ordered migrations. The standalone setup files are for a fresh demo database. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
+2. In the SQL Editor, run `web/supabase/setup.sql`, then `step2-login.sql`, then `step6-live-workspace.sql` (which includes steps 3 to 5). Every file is safe to run again. The same SQL is split into ordered files in [`web/supabase/migrations`](web/supabase/migrations).
 3. Copy `web/.env.example` to `web/.env.local`, then fill in the values from **Project Settings → API**:
 
    ```env
@@ -123,7 +126,7 @@ Run these from `web/`:
 | `npm run preview` | Serve the production build |
 | `npm run lint` | Lint with oxlint |
 | `npm test` | Run the danger-sign tests (Node 22.18+) |
-| `npm run seed` | Replace the demo rows in Supabase |
+| `npm run seed` | Replace the synthetic clinic in Supabase: patients, readings, calls, alerts, messages, outcomes, facilities, settings |
 | `npm run staff` | Create or update a clinic staff login |
 
 ## Project structure
@@ -136,8 +139,9 @@ web/
 │   ├── components/        phone demo, pilot form, clinic preview
 │   ├── clinic/            clinic dashboard, patient pages, call list, enrolment
 │   ├── patient/           the mother's portal
-│   ├── messages.ts        mother–clinic conversations
-│   └── lib/supabase.ts    Supabase client
+│   ├── messages.ts        message helpers
+│   └── lib/               Supabase client, AI service, SMS/voice gateway
+├── scripts/demo-data.ts   the synthetic clinic the seed script loads
 ├── supabase/              SQL setup and migrations
 └── scripts/               seed data and staff accounts
 presentation/              slide deck
@@ -145,13 +149,13 @@ presentation/              slide deck
 
 ## Demo walkthrough
 
-Run `npm run dev` in `web/` with Supabase variables unset.
+Run `npm run dev` in `web/` with Supabase connected and seeded.
 
-1. On the landing page, choose **Missed-call callback** or **Weekly call** and select **1** for the sample bleeding report.
-2. Open **Demo dashboard**. Use a fictional email and password on the local staff sign-in. The new red alert appears at the top with its source and rule.
-3. Open the sample mother’s profile and mark the alert called, referred or resolved. Reload to confirm the status persists.
-4. Go to `/patient/login`, open the sample portal and send `রক্তপাত হচ্ছে`. With browser speech support and microphone permission, you can also record it in Bangla. A missing transcription leaves the audio available for human review.
-5. Return to the clinic dashboard in the same browser to see the alert and open the inbox to see its evidence. Use **Enroll** to demonstrate consent, the first BP reading and early risk review with fictional details.
+1. Sign in at `/clinic/login` with a staff account. The dashboard shows open alerts and the high-risk mothers still inside the aspirin window.
+2. Open a mother's profile. Record the aspirin decision, a visit with today's BP and the next appointment, or mark an alert called, referred (choose the EmONC facility) or resolved.
+3. Choose **Her page** to open the mother's portal as she sees it, or go to `/patient/login`, enter an enrolled number and tap the test SMS to fill in the code.
+4. As the mother, send `রক্তপাত হচ্ছে`. She is told to call or go to hospital at once; the clinic gets a red alert, and the outbox shows the SMS to the doctor and the family.
+5. In **Call list**, run this week's calls: the test gateway places the IVR calls and logs each answer. **Pilot report** updates from the same records.
 
 The [local AI build](ai/README.md) runs Whisper-BN, schema-constrained Qwen symptom extraction and XGBoost with exact TreeSHAP. Model output cannot override the independent alert rules. Live telephony and SMS remain simulated. Use fictional data.
 

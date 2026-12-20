@@ -11,8 +11,10 @@ import { Enroll } from './Enroll'
 import { CallList } from './CallList'
 import { Login } from './Login'
 import { Messages } from './Messages'
-import { THREADS, unread, useMessages } from '../messages'
-import { supabase } from '../lib/supabase'
+import { Outbox } from './Outbox'
+import { Report } from './Report'
+import { aspirinDue } from './model'
+import { Logo } from '../components/Logo'
 import './clinic.css'
 
 function Sidebar() {
@@ -21,25 +23,21 @@ function Sidebar() {
   const { store } = useData()
   const openAlerts = store?.alerts.filter((a) => a.status === 'open').length ?? 0
   const toCall = store?.patients.filter((p) => p.dropout_risk >= 0.4).length ?? 0
-  const msgs = useMessages()
-  const newMsgs = supabase ? 0 : THREADS.reduce((n, t) => n + unread(msgs, t.id), 0)
+  const newMsgs = store ? new Set(store.messages.filter((m) => m.sender === 'mother' && !m.read_at).map((m) => m.patient_id)).size : 0
+  const aspirin = store ? store.patients.filter((p) => aspirinDue(p, store.decisions)).length : 0
   const { lang } = useLang()
   const n = (v: number) => (v ? digits(lang, String(v)) : '')
   return (
     <aside className="cl-side">
       <a className="cl-brand" href="/">
-        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="#1b1e24" />
-          <path d="M4 22c6-6 10-6 14-2s8 3 10 0" fill="none" stroke="#f2a7bd" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="4 3" />
-          <circle cx="22" cy="11" r="3" fill="#f2a7bd" />
-        </svg>
+        <Logo size={28} />
         <span>মাতৃছায়া</span>
       </a>
       <nav className="cl-nav" aria-label="Clinic">
         <NavLink to="/clinic" end>
           <Icon d={ICONS.grid} />
           <span>{c.nav.dashboard}</span>
-          <em>{n(openAlerts)}</em>
+          <em>{n(openAlerts + aspirin)}</em>
         </NavLink>
         <NavLink to="/clinic/calls">
           <Icon d={ICONS.phone} />
@@ -55,13 +53,21 @@ function Sidebar() {
           <Icon d={ICONS.userPlus} />
           <span>{c.nav.enroll}</span>
         </NavLink>
+        <NavLink to="/clinic/report">
+          <Icon d={ICONS.chart} />
+          <span>{c.nav.report}</span>
+        </NavLink>
+        <NavLink to="/clinic/outbox">
+          <Icon d={ICONS.send} />
+          <span>{c.nav.outbox}</span>
+        </NavLink>
       </nav>
       {staff && (
         <div className="cl-me">
           <Avatar text={staff.name} />
           <div>
             <strong>{staff.name}</strong>
-            <span>{[staff.title, staff.clinic || c.clinic].filter(Boolean).join(' · ')}</span>
+            <span>{[staff.title, staff.clinic || (store ? (lang === 'bn' ? store.settings.clinic_name_bn : store.settings.clinic_name_en) : '')].filter(Boolean).join(' · ')}</span>
           </div>
           <button type="button" className="cl-icon-btn" onClick={signOut} aria-label={c.auth.signOut} title={c.auth.signOut}>
             <Icon d={ICONS.logout} />
@@ -164,7 +170,7 @@ function Topbar() {
 function Body() {
   const { c } = useCopy()
   const { store, error } = useData()
-  if (error) return <p className="cl-empty">{c.loadError}</p>
+  if (error) return <p className="cl-empty">{error === 'not-configured' ? c.notConfigured : c.loadError}</p>
   if (!store) return <div className="cl-skeleton" aria-label={c.loading} />
   return (
     <Routes>
@@ -173,6 +179,8 @@ function Body() {
       <Route path="enroll" element={<Enroll />} />
       <Route path="calls" element={<CallList />} />
       <Route path="messages" element={<Messages />} />
+      <Route path="report" element={<Report />} />
+      <Route path="outbox" element={<Outbox />} />
     </Routes>
   )
 }

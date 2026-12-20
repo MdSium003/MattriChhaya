@@ -50,6 +50,9 @@
   border-bottom: 1px solid var(--pt-line);
 }
 .pt-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--display);
   font-size: 22px;
   color: var(--pt-ink);
@@ -693,4 +696,87 @@ html[lang='en'] .pt h1 {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------- sign-in by code */
+.pt-signin-logo {
+  margin-bottom: 8px;
+  border-radius: 22%;
+}
+.pt-signin-form form {
+  display: grid;
+  gap: 16px;
+}
+.pt-code {
+  font-size: 28px !important;
+  letter-spacing: 0.4em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.pt-err {
+  margin: 0;
+  color: var(--pt-red);
+  font-size: 14px;
+}
+/* the text message, as her phone would show it */
+.pt-sms {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: min(420px, calc(100% - 24px));
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 20px;
+  background: rgb(250 248 244 / 0.82);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 10px 40px rgb(31 27 22 / 0.18), 0 0 0 0.5px rgb(31 27 22 / 0.08);
+  color: var(--pt-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: pt-sms-in 520ms cubic-bezier(0.2, 0.9, 0.2, 1.1) both;
+}
+.pt-sms-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pt-sms-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--pt-ink-3);
+}
+.pt-sms-top strong {
+  color: var(--pt-ink);
+  font-weight: 600;
+}
+.pt-sms-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--pt-ink-3);
+}
+@keyframes pt-sms-in {
+  from { opacity: 0; transform: translate(-50%, -24px) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-sms { animation: none; }
+}
+.pt-loading {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+  opacity: 0.6;
+}
+.pt-empty {
+  padding: 24px;
+  text-align: center;
 }

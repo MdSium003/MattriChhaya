@@ -1,49 +1,65 @@
 import { useEffect, useState } from 'react'
-import { explainRisk, localAI } from '../lib/ai'
+import { explainRisk, isMockModel, type Risk } from '../lib/ai'
 import { useCopy } from './ui'
 
 type Props = { age: number; systolic: number; diastolic: number }
-type Result = Awaited<ReturnType<typeof explainRisk>>
 
+/* The research model's score for her latest reading, and how much each
+   input pushed it up or down. It explains; it never raises an alert. */
 export function RiskExplanation({ age, systolic, diastolic }: Props) {
-  const { lang } = useCopy()
-  const [state, setState] = useState<Result | 'unavailable' | null>(null)
-  const bn = lang === 'bn'
+  const { lang, c } = useCopy()
+  const x = c.explain
+  const [state, setState] = useState<Risk | 'unavailable' | null>(null)
 
   useEffect(() => {
-    if (!localAI) return
     const controller = new AbortController()
+    setState(null)
     explainRisk({ age, systolic, diastolic }, AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]))
       .then(setState)
       .catch(() => { if (!controller.signal.aborted) setState('unavailable') })
     return () => controller.abort()
   }, [age, systolic, diastolic])
 
-  if (!localAI) return null
-  const names = bn
-    ? { age: 'বয়স', systolic: 'সিস্টোলিক চাপ', diastolic: 'ডায়াস্টোলিক চাপ' }
-    : { age: 'Age', systolic: 'Systolic BP', diastolic: 'Diastolic BP' }
-  const format = new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+  const locale = lang === 'bn' ? 'bn-BD' : 'en'
+  const signed = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+  const keys = ['systolic', 'diastolic', 'age'] as const
+  const max = state && state !== 'unavailable' ? Math.max(0.01, ...keys.map((k) => Math.abs(state.contributions[k]))) : 1
 
   return (
-    <div className="cl-card" aria-live="polite">
-      <h3>{bn ? 'গবেষণা মডেল · XGBoost ও SHAP' : 'Research model · XGBoost and SHAP'}</h3>
+    <div className="cl-explain" aria-live="polite">
+      <div className="cl-explain-head">
+        <h3 className="cl-sub">{x.title}</h3>
+        {state && state !== 'unavailable' && (
+          <span className={'cl-pill' + (isMockModel(state.model) ? ' simulated' : '')}>{isMockModel(state.model) ? x.mock : state.model}</span>
+        )}
+      </div>
       {state === 'unavailable' ? (
-        <p>{bn ? 'মডেল এখন উপলভ্য নয়।' : 'Model currently unavailable.'}</p>
+        <p className="cl-muted">{x.unavailable}</p>
       ) : state ? (
         <>
-          <p>{bn ? 'ডেটাসেটের উচ্চ-ঝুঁকি লেবেলের মডেল স্কোর' : 'Model score for the dataset’s high-risk label'}{' '}
-            <strong>{new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { style: 'percent' }).format(state.probability)}</strong>
+          <p className="cl-explain-score">
+            <strong>{new Intl.NumberFormat(locale, { style: 'percent' }).format(state.probability)}</strong>
+            <span className="cl-muted">{x.score}</span>
           </p>
-          <p className="cl-muted">{bn ? 'SHAP অবদান (লগ-অডস)' : 'SHAP contributions (log-odds)'}</p>
-          <ul className="cl-rules">
-            {(Object.keys(names) as (keyof Props)[])
-              .sort((a, b) => Math.abs(state.contributions[b]) - Math.abs(state.contributions[a]))
-              .map((key) => <li key={key}>{names[key]} {format.format(state.contributions[key])}</li>)}
+          <ul className="cl-shap">
+            {[...keys].sort((a, b) => Math.abs(state.contributions[b]) - Math.abs(state.contributions[a])).map((k) => {
+              const v = state.contributions[k]
+              return (
+                <li key={k}>
+                  <span>{x.names[k]}</span>
+                  <span className="cl-shap-track" aria-hidden="true">
+                    <span className={v >= 0 ? 'up' : 'down'} style={{ width: `${(Math.abs(v) / max) * 50}%` }} />
+                  </span>
+                  <span className="cl-meta">{signed.format(v)}</span>
+                </li>
+              )
+            })}
           </ul>
-          <p className="cl-muted">{bn ? 'গবেষণার ডেমো। সতর্কতা চালু হয় কেবল নিয়ম মিললে।' : 'Research demo. Alerts require a matching rule.'}</p>
+          <p className="cl-muted cl-small">{x.note}</p>
         </>
-      ) : <p>{bn ? 'মডেল চালু হচ্ছে…' : 'Loading model explanation…'}</p>}
+      ) : (
+        <p className="cl-muted">{x.loading}</p>
+      )}
     </div>
   )
 }

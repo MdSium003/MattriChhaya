@@ -7,12 +7,13 @@ import { Mother, type FrameBus } from './components/Mother'
 import { PilotForm } from './components/PilotForm'
 import { ClinicView } from './components/ClinicView'
 import { LoginMenu } from './components/LoginMenu'
+import { Logo } from './components/Logo'
 
 function Nav() {
   const { t, toggle } = useLang()
   return (
     <header className="nav">
-      <a className="brand" href="#top">মাতৃছায়া</a>
+      <a className="brand" href="#top"><Logo size={30} />মাতৃছায়া</a>
       <nav className="nav-links" aria-label="Main">
         <a href="#why">{t.nav.why}</a>
         <a href="#how">{t.nav.how}</a>
@@ -150,7 +151,7 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="wrap footer-row">
-        <span className="brand">মাতৃছায়া</span>
+        <span className="brand"><Logo size={26} />মাতৃছায়া</span>
         <span>{t.footer.line}</span>
         <span className="muted">{t.footer.sdg}</span>
       </div>
