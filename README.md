@@ -67,7 +67,7 @@ Open http://localhost:5173.
 ### Connecting Supabase
 
 1. Create a Supabase project.
-2. Run the SQL in `web/supabase/setup.sql`, then `web/supabase/step2-login.sql`, in the SQL Editor. Both files are safe to run again. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
+2. Run the SQL in `web/supabase/setup.sql`, then `web/supabase/step2-login.sql`, then `web/supabase/step3-alert-actions.sql`, in the SQL Editor. All three are safe to run again. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
 3. Copy `web/.env.example` to `web/.env.local`, then fill in the values from **Project Settings → API**:
 
    ```env

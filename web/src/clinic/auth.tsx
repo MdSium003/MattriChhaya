@@ -20,6 +20,27 @@ type Ctx = {
 
 const AuthContext = createContext<Ctx | null>(null)
 
+/* Without a Supabase project (local development, or a demo build with no
+   keys) the dashboard runs on generated demo data, so any email signs in
+   as a demo doctor for this browser tab. Nothing real is behind it. */
+const DEMO_KEY = 'mattrichaya-demo-staff'
+const demoStaff = (email: string): Staff => ({
+  id: 'demo',
+  email,
+  name: 'Dr. Farhana Ahmed',
+  clinic: 'Gazipur clinic',
+  title: 'Doctor',
+  isStaff: true,
+})
+const savedDemo = (): Staff | null => {
+  try {
+    const email = sessionStorage.getItem(DEMO_KEY)
+    return email ? demoStaff(email) : null
+  } catch {
+    return null
+  }
+}
+
 const toStaff = (s: Session | null): Staff | null => {
   const u = s?.user
   if (!u) return null
@@ -36,7 +57,7 @@ const toStaff = (s: Session | null): Staff | null => {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!supabase)
-  const [staff, setStaff] = useState<Staff | null>(null)
+  const [staff, setStaff] = useState<Staff | null>(() => (supabase ? null : savedDemo()))
 
   useEffect(() => {
     if (!supabase) return
@@ -49,13 +70,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = async (email: string, password: string) => {
-    if (!supabase) return 'not-configured'
+    if (!supabase) {
+      sessionStorage.setItem(DEMO_KEY, email.trim())
+      setStaff(demoStaff(email.trim()))
+      return null
+    }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (!error) return null
     return error.message.toLowerCase().includes('invalid') ? 'invalid' : error.message
   }
   const signOut = async () => {
-    await supabase?.auth.signOut()
+    if (!supabase) {
+      sessionStorage.removeItem(DEMO_KEY)
+      setStaff(null)
+      return
+    }
+    await supabase.auth.signOut()
   }
 
   return <AuthContext.Provider value={{ ready, staff, signIn, signOut }}>{children}</AuthContext.Provider>

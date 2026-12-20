@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
-import { demoStore, type BpReading, type Patient, type Store } from './model'
+import { demoStore, type AlertStatus, type BpReading, type Patient, type Store } from './model'
 
 /* ------------------------------------------------------------------ *
  *  One load of the whole clinic, shared by every page, read as the
@@ -12,6 +12,7 @@ type Ctx = {
   store: Store | null
   error: string | null
   enroll: (p: Patient, bp: BpReading) => Promise<void>
+  setAlertStatus: (id: number, status: AlertStatus) => Promise<void>
 }
 
 const DataContext = createContext<Ctx | null>(null)
@@ -61,7 +62,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setStore((s) => (s ? { ...s, patients: [...s.patients, p], bp: [...s.bp, bp] } : s))
   }, [])
 
-  return <DataContext.Provider value={{ store, error, enroll }}>{children}</DataContext.Provider>
+  const setAlertStatus = useCallback(async (id: number, status: AlertStatus) => {
+    let handledAt = new Date().toISOString()
+    if (supabase) {
+      // row level security turns a refused update into zero rows, not an error
+      const { data, error } = await supabase.from('alerts').update({ status }).eq('id', id).select('handled_at')
+      if (error) throw new Error(error.message)
+      if (!data?.length) throw new Error('not-allowed')
+      handledAt = (data[0].handled_at as string | null) ?? handledAt
+    }
+    setStore((s) => (s ? { ...s, alerts: s.alerts.map((a) => (a.id === id ? { ...a, status, handled_at: handledAt } : a)) } : s))
+  }, [])
+
+  return <DataContext.Provider value={{ store, error, enroll, setAlertStatus }}>{children}</DataContext.Provider>
 }
 
 export function useData() {

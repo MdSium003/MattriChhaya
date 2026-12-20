@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router'
 import GlimmerVale from '../GlimmerVale'
 import { NIGHT } from '../scene'
 import { useLang } from '../i18n'
+import { supabase } from '../lib/supabase'
 import { useAuth } from './auth'
 import { Icon, ICONS, ThemeSwitch, useCopy } from './ui'
 
@@ -86,7 +87,7 @@ export function Login() {
             {busy ? c.auth.signing : c.auth.submit}
             {!busy && <Icon d={ICONS.arrow} size={16} />}
           </button>
-          <p className="cl-muted cl-small">{c.auth.help}</p>
+          <p className="cl-muted cl-small">{supabase ? c.auth.help : c.auth.demo}</p>
         </form>
       </section>
     </div>

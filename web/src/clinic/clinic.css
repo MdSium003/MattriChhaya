@@ -1497,3 +1497,46 @@ kbd {
     height: 560px;
   }
 }
+
+/* ---------- alert actions ---------- */
+.cl-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.cl-banner-err {
+  color: var(--c-red, #ff7a72);
+  font-size: 14px;
+  font-style: normal;
+}
+.cl-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--c-text-2);
+  font-size: 14px;
+}
+.cl-handled {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.cl-handled li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .cl-banner {
+    flex-wrap: wrap;
+  }
+  .cl-banner-actions {
+    margin-left: 0;
+  }
+}

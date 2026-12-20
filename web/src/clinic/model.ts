@@ -63,6 +63,7 @@ export type Alert = {
   bp: string | null
   rule: string
   status: AlertStatus
+  handled_at?: string | null
 }
 
 export type Store = { patients: Patient[]; bp: BpReading[]; checkins: Checkin[]; alerts: Alert[] }

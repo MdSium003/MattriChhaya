@@ -1,14 +1,16 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { BpChart } from './BpChart'
 import { useData } from './data'
 import { ago, date, digits, name, num, village } from './format'
-import { gestWeek } from './model'
-import { Avatar, Icon, ICONS, Level, PathTag, useCopy } from './ui'
+import { gestWeek, type Alert, type AlertStatus } from './model'
+import { Avatar, Icon, ICONS, Level, PathTag, Status, useCopy } from './ui'
 
 export function PatientPage() {
   const { id } = useParams()
   const { lang, c } = useCopy()
   const { store } = useData()
+  const [saved, setSaved] = useState<AlertStatus | null>(null)
   const p = store?.patients.find((x) => x.id === id)
   if (!store || !p) {
     return (
@@ -28,6 +30,7 @@ export function PatientPage() {
   const aspirin = p.risk_level === 'high' && enrollWeek < 16
   const maxW = Math.max(0.01, ...p.risk_reasons.map((r) => r.weight))
   const tel = (n: string) => 'tel:+88' + n.replace(/^(\+?88)/, '')
+  const handled = alerts.filter((a) => a.status !== 'open').slice(0, 5)
 
   return (
     <div className="cl-page">
@@ -60,17 +63,14 @@ export function PatientPage() {
       </header>
 
       {openAlerts.map((a) => (
-        <div key={a.id} className={'cl-banner ' + a.level}>
-          <Level level={a.level} />
-          <p>
-            <strong>{c.rule[a.rule] ?? a.rule}</strong>
-            <span>
-              {a.symptoms.map((s) => c.symptom[s] ?? s).join(', ')}
-              {a.bp && ` · BP ${digits(lang, a.bp)}`} · <PathTag path={a.path} /> · {ago(lang, a.created_at)}
-            </span>
-          </p>
-        </div>
+        <AlertBanner key={a.id} alert={a} onSaved={setSaved} />
       ))}
+      {saved && (
+        <p className="cl-saved" role="status">
+          <Icon d={ICONS.check} size={16} />
+          {c.alertActions.saved(c.status[saved])}
+        </p>
+      )}
 
       <div className="cl-grid">
         <section className="cl-card">
@@ -138,10 +138,66 @@ export function PatientPage() {
             </li>
           ))}
         </ol>
+        {handled.length > 0 && (
+          <>
+            <h3 className="cl-sub">{c.alertActions.handled}</h3>
+            <ul className="cl-handled">
+              {handled.map((a) => (
+                <li key={a.id}>
+                  <Level level={a.level} />
+                  <span>{c.rule[a.rule] ?? a.rule}</span>
+                  <Status status={a.status} />
+                  <span className="cl-meta">{ago(lang, a.handled_at ?? a.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <p className="cl-muted cl-small">
           {c.patient.consent}: {date(lang, p.consent_at, true)}
         </p>
       </section>
+    </div>
+  )
+}
+
+/* An open alert, and what the doctor did about it. The choice is saved
+   with the time and the staff member, and the alert leaves the open list. */
+function AlertBanner({ alert: a, onSaved }: { alert: Alert; onSaved: (s: AlertStatus) => void }) {
+  const { lang, c } = useCopy()
+  const { setAlertStatus } = useData()
+  const [busy, setBusy] = useState<AlertStatus | null>(null)
+  const [failed, setFailed] = useState(false)
+  const act = async (status: AlertStatus) => {
+    setBusy(status)
+    setFailed(false)
+    try {
+      await setAlertStatus(a.id, status)
+      onSaved(status)
+    } catch {
+      setFailed(true)
+      setBusy(null)
+    }
+  }
+  const choices: Exclude<AlertStatus, 'open'>[] = ['called', 'referred', 'closed']
+  return (
+    <div className={'cl-banner ' + a.level}>
+      <Level level={a.level} />
+      <p>
+        <strong>{c.rule[a.rule] ?? a.rule}</strong>
+        <span>
+          {a.symptoms.map((s) => c.symptom[s] ?? s).join(', ')}
+          {a.bp && ` · BP ${digits(lang, a.bp)}`} · <PathTag path={a.path} /> · {ago(lang, a.created_at)}
+        </span>
+        {failed && <em className="cl-banner-err" role="alert">{c.alertActions.failed}</em>}
+      </p>
+      <div className="cl-banner-actions" role="group" aria-label={c.alertActions.label}>
+        {choices.map((s) => (
+          <button key={s} type="button" className="cl-btn cl-btn-sm" disabled={busy !== null} aria-busy={busy === s} onClick={() => act(s)}>
+            {c.alertActions[s]}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
