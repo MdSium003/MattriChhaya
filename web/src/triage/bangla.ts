@@ -1,4 +1,4 @@
-import { triage } from '../clinic/model.ts'
+import { SYMPTOMS, triage } from '../clinic/model.ts'
 
 /* ------------------------------------------------------------------ *
  *  Reads a mother's message in Bangla (or Banglish, or English) and
@@ -55,6 +55,9 @@ const STRONG = STRONG_RAW.map((w) => normalise(w))
 const NEGATORS = new Set(NEGATORS_RAW.map((w) => normalise(w)))
 // clause breaks: punctuation and the words that turn a thought around
 const BREAK = /[।.!?;,\n]+|\s(?:কিন্তু|তবে|আর এখন|এখন|but|now)\s/
+const HYPOTHETICAL = /(?:^|\s)(?:যদি|if)(?:\s|$)|(?:রক্তপাত|খিঁচুনি)\s+(?:হলে|হওয়ার সম্ভাবনা)/
+const RESOLVED = /(?:^|\s)(?:সেরে গেছে|ঠিক হ\u09dfে গেছে|বন্ধ হ\u09dfে গেছে|has stopped|went away|has resolved)(?:\s|$)/
+const OTHER_PERSON = /(?:^|\s)(?:আমার মা|আমার বোন|my sister|my mother|my friend)(?:\s|$)/
 
 export function normalise(text: string) {
   return (
@@ -70,6 +73,9 @@ export function normalise(text: string) {
       .toLowerCase()
   )
 }
+
+const outsideCurrentReport = (clause: string) =>
+  HYPOTHETICAL.test(clause) || RESOLVED.test(clause) || OTHER_PERSON.test(clause)
 
 const words = (s: string) => s.split(/[\s\-–—:()"“”]+/).filter(Boolean)
 
@@ -130,7 +136,7 @@ function negated(ws: string[], end: number, start: number) {
 }
 
 export function readBp(text: string) {
-  const m = normalise(text).match(/(\d{2,3})\s*[/\\]\s*(\d{2,3})/)
+  const m = normalise(text).match(/(?<![\d/\\])(\d{2,3})\s*[/\\]\s*(\d{2,3})(?![\d/\\])/)
   if (!m) return null
   const systolic = +m[1]
   const diastolic = +m[2]
@@ -141,6 +147,7 @@ export function readBp(text: string) {
 export function findSigns(text: string): Sign[] {
   const found = new Map<string, Sign>()
   for (const clause of normalise(text).split(BREAK)) {
+    if (outsideCurrentReport(clause)) continue
     const ws = words(clause)
     if (!ws.length) continue
     const strong = ws.some((w) => STRONG.some((s) => w === s || w.startsWith(s)))
@@ -157,6 +164,26 @@ export function findSigns(text: string): Sign[] {
     }
   }
   return [...found.values()]
+}
+
+// Keep model proposals for review only when the quoted words occur in a
+// current, affirmative clause. Reduced movement uses negative phrasing.
+export function groundModelSigns(text: string, candidates: { code: string; evidence: string }[]) {
+  const clauses = normalise(text).split(BREAK)
+  return candidates.filter(({ code, evidence }) => {
+    if (!SYMPTOMS.includes(code) || !evidence.trim() || !text.includes(evidence)) return false
+    const evidenceWords = words(normalise(evidence).replace(/[।.!?;,]+/g, ''))
+    if (!evidenceWords.length) return false
+    return clauses.some((clause) => {
+      if (outsideCurrentReport(clause)) return false
+      const tokens = words(clause)
+      const start = tokens.findIndex((_, i) => evidenceWords.every((word, j) => tokens[i + j] === word))
+      if (start < 0) return false
+      if (code === 'less_movement') return findSigns(clause).some((sign) => sign.code === code)
+      return !evidenceWords.some((word) => NEGATORS.has(word))
+        && !negated(tokens, start + evidenceWords.length - 1, start)
+    })
+  })
 }
 
 export function readMessage(text: string, week: number): Reading {

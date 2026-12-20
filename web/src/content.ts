@@ -25,7 +25,7 @@ const bn = {
     sub: 'বেসরকারি মাতৃসেবা ক্লিনিকের জন্য বাংলা ভয়েস ও এসএমএস সতর্কতা। প্রতি সপ্তাহে প্রতিটি মায়ের খোঁজ, যেকোনো বাটন ফোনে, মায়ের কোনো খরচ ছাড়া।',
     primary: 'ফ্রি পাইলটের আবেদন',
     secondary: 'কীভাবে কাজ করে',
-    note: 'রাতেও খোলা: একটা মিসড কল দিলেই ফিরতি কল',
+    note: 'ডেমো · ফোন ও এসএমএস সিমুলেশন',
   },
   why: {
     title: 'মায়েরা প্রথম চেকআপের অভাবে মারা যান না। মারা যান দুই চেকআপের মাঝে।',
@@ -57,12 +57,9 @@ const bn = {
     phone: {
       from: 'মাতৃছায়া',
       week: 'সপ্তাহ ৩১',
-      ask: 'রহিমা আপা, এই সপ্তাহে মাথাব্যথা বা পা ফোলা হয়েছে?',
       yes: '১ হ্যাঁ',
       no: '২ না',
       alert: 'লাল সতর্কতা',
-      yesMsg: 'আপনার ডাক্তারকে জানানো হয়েছে। পরিবারকে এসএমএস গেছে। আজই ক্লিনিকে আসুন।',
-      noMsg: 'ধন্যবাদ। আগামী সপ্তাহে আবার ফোন করব। দরকার হলে মিসড কল দিন।',
       back: 'ফিরে যান',
       keysLabel: 'ফোনের কী-প্যাড',
     },
@@ -163,7 +160,7 @@ const en: Content = {
     sub: 'A Bangla voice and SMS early-warning system for private maternity clinics. Every mother checked on every week, on any button phone, at no cost to her.',
     primary: 'Apply for a free pilot',
     secondary: 'How it works',
-    note: 'Open at night too: one missed call and we call back',
+    note: 'Demo · Phone and SMS simulation',
   },
   why: {
     title: 'Mothers don’t die for lack of a first visit. They die between visits.',
@@ -195,12 +192,9 @@ const en: Content = {
     phone: {
       from: 'Mattrichaya',
       week: 'Week 31',
-      ask: 'Rahima apa, any headaches or swollen feet this week?',
       yes: '1 Yes',
       no: '2 No',
       alert: 'Red alert',
-      yesMsg: 'Your doctor has been told. Your family got an SMS. Please come to the clinic today.',
-      noMsg: 'Thank you. We will call again next week. Give a missed call if you need us.',
       back: 'Back',
       keysLabel: 'Phone keypad',
     },

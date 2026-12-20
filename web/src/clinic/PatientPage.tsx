@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { RiskExplanation } from './RiskExplanation'
 import { BpChart } from './BpChart'
 import { useData } from './data'
 import { ago, date, digits, name, num, village } from './format'
@@ -23,11 +24,12 @@ export function PatientPage() {
 
   const week = gestWeek(p.lmp)
   const bp = store.bp.filter((r) => r.patient_id === p.id).sort((a, b) => a.taken_at.localeCompare(b.taken_at))
+  const latestBp = bp.at(-1)
   const alerts = store.alerts.filter((a) => a.patient_id === p.id)
   const openAlerts = alerts.filter((a) => a.status === 'open')
   const checkins = store.checkins.filter((k) => k.patient_id === p.id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10)
   const enrollWeek = gestWeek(p.lmp, new Date(p.enrolled_at).getTime())
-  const aspirin = p.risk_level === 'high' && enrollWeek < 16
+  const earlyReview = p.risk_level === 'high' && enrollWeek < 16
   const maxW = Math.max(0.01, ...p.risk_reasons.map((r) => r.weight))
   const tel = (n: string) => 'tel:+88' + n.replace(/^(\+?88)/, '')
   const handled = alerts.filter((a) => a.status !== 'open').slice(0, 5)
@@ -49,7 +51,7 @@ export function PatientPage() {
           </p>
           </div>
         </div>
-        <div className="cl-actions">
+        {!p.is_demo && <div className="cl-actions">
           <a className="cl-btn cl-btn-primary" href={tel(p.phone)}>
             <Icon d={ICONS.phone} />
             {c.patient.call}
@@ -59,7 +61,7 @@ export function PatientPage() {
               {c.patient.family}
             </a>
           )}
-        </div>
+        </div>}
       </header>
 
       {openAlerts.map((a) => (
@@ -91,7 +93,8 @@ export function PatientPage() {
             <span className="cl-muted">/ {num(lang, 100)}</span>
           </p>
           <div className="cl-meter" aria-hidden="true"><span style={{ width: `${p.risk_score}%` }} /></div>
-          {aspirin && <p className="cl-note">{c.patient.aspirin}</p>}
+          {latestBp && p.is_demo && <RiskExplanation age={p.age} systolic={latestBp.systolic} diastolic={latestBp.diastolic} />}
+          {earlyReview && <p className="cl-note">{c.patient.earlyReview}</p>}
           {alerts.length > 0 && (
             <>
               <h3 className="cl-sub">{c.patient.rules}</h3>

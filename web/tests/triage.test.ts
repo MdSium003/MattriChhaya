@@ -1,7 +1,7 @@
 // Run with: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findSigns, readBp, readMessage } from '../src/triage/bangla.ts'
+import { findSigns, groundModelSigns, readBp, readMessage } from '../src/triage/bangla.ts'
 
 const codes = (t: string) => findSigns(t).map((s) => s.code).sort()
 
@@ -53,4 +53,60 @@ test('runs the clinic triage rules on what it found', () => {
   assert.deepEqual(readMessage('অল্প রক্ত যাচ্ছে', 29).result, { level: 'red', rule: 'bleeding' })
   assert.deepEqual(readMessage('বাচ্চা নড়ছে না', 36).result, { level: 'amber', rule: 'less_movement' })
   assert.deepEqual(readMessage('বাসায় মেপেছি ১৬৫/১১২', 30).result, { level: 'red', rule: 'severe_bp' })
+})
+
+test('flags recognized signs for review even without a red rule', () => {
+  for (const text of ['চোখে ঝাপসা', 'পানি ভেঙেছে', 'বুকের নিচে ব্যথা']) {
+    assert.equal(readMessage(text, 38).result?.level, 'amber')
+  }
+})
+
+test('does not read a date or part of a long number as blood pressure', () => {
+  assert.equal(readBp('12/12/2026'), null)
+  assert.equal(readBp('1160/110'), null)
+})
+
+test('extracts each of the twelve fixed symptom codes from Bangla evidence', () => {
+  const reports = {
+    headache: 'মাথা ব্যথা করছে',
+    blurred_vision: 'চোখে ঝাপসা',
+    swelling: 'পা ফুলে গেছে',
+    epigastric_pain: 'পাঁজরের নিচে ব্যথা',
+    fits: 'খিঁচুনি হচ্ছে',
+    bleeding: 'রক্তপাত হচ্ছে',
+    water_breaking: 'পানি ভেঙেছে',
+    less_movement: 'বাচ্চা নড়ছে না',
+    fever: 'জ্বর এসেছে',
+    breathless: 'শ্বাস নিতে কষ্ট',
+    vomiting: 'বমি হচ্ছে',
+    belly_pain: 'পেটে ব্যথা',
+  }
+  for (const [code, text] of Object.entries(reports)) {
+    const signs = findSigns(text)
+    assert.ok(signs.some((sign) => sign.code === code && sign.evidence), `${code}: ${text}`)
+  }
+})
+
+test('hypothetical, resolved and third-person reports do not become red alerts', () => {
+  for (const text of [
+    'যদি রক্তপাত হয় কী করব?',
+    'রক্তপাত বন্ধ হয়ে গেছে।',
+    'আমার বোনের খবর: আমার বোন রক্তপাত হচ্ছে',
+    'if bleeding starts call the doctor',
+    'bleeding has stopped',
+  ]) {
+    assert.equal(readMessage(text, 32).result, null, text)
+  }
+})
+
+
+test('rejects unsupported model labels, invented quotes, and negated quotes', () => {
+  const text = 'আমার রক্তপাত হচ্ছে না। বাচ্চা নড়ছে না।'
+  assert.deepEqual(groundModelSigns(text, [
+    { code: 'bleeding', evidence: 'রক্তপাত হচ্ছে' },
+    { code: 'bleeding', evidence: 'আমার রক্তপাত হচ্ছে না।' },
+    { code: 'fits', evidence: 'খিঁচুনি' },
+    { code: 'advice', evidence: 'বাচ্চা নড়ছে না' },
+    { code: 'less_movement', evidence: 'বাচ্চা নড়ছে না' },
+  ]), [{ code: 'less_movement', evidence: 'বাচ্চা নড়ছে না' }])
 })

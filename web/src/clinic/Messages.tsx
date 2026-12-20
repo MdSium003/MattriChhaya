@@ -3,11 +3,14 @@ import { Link, useSearchParams } from 'react-router'
 import { markRead, saidOf, textOf, THREADS, unread, useMessages, type Msg, type Thread } from '../messages'
 import { Composer, Conversation } from '../conversation'
 import { readMessage, type Reading } from '../triage/bangla'
+import { supabase } from '../lib/supabase'
 import { clock } from '../voice'
 import { useData } from './data'
 import { ago, digits, num } from './format'
-import { gestWeek } from './model'
+import { gestWeek, SYMPTOMS } from './model'
 import { Avatar, Icon, ICONS, Level, useCopy } from './ui'
+
+const demoPatients: Record<string, string> = { 'p-001': 'p-001', 't-rumana': 'p-002', 't-nasrin': 'p-005', 't-taslima': 'p-029', 't-moriom': 'p-003' }
 
 const RANK = { red: 2, amber: 1 } as const
 
@@ -23,7 +26,7 @@ export function Messages() {
 
   // her week, from the clinic record when there is one
   const weekOf = (t: Thread) => {
-    const p = store?.patients.find((x) => x.name_bn === t.name_bn)
+    const p = store?.patients.find((x) => x.id === demoPatients[t.id] && x.is_demo)
     return p ? gestWeek(p.lmp) : t.week
   }
   // every message from a mother, read for danger signs
@@ -74,7 +77,11 @@ export function Messages() {
   const village = (t: (typeof THREADS)[number]) => (lang === 'bn' ? t.village_bn : t.village_en)
   const preview = (x: Msg) =>
     (x.from === 'clinic' ? m.you + ': ' : '') + (x.kind === 'voice' ? `${m.voice} · ${clock(x.secs ?? 0, lang)}` : textOf(x.text, lang))
-  const patientId = open && store?.patients.find((p) => p.name_bn === open.name_bn)?.id
+  const patientId = open && store?.patients.find((p) => p.id === demoPatients[open.id] && p.is_demo)?.id
+
+  if (supabase) return <p className="cl-empty">{lang === 'bn'
+    ? 'এই মোডে বার্তা চালু নেই। স্থানীয় ডেমোতে নমুনা বার্তা দেখুন।'
+    : 'Messaging is available in the local demo. This database-connected workspace has no message transport.'}</p>
 
   return (
     <div className="cl-page">
@@ -128,10 +135,7 @@ export function Messages() {
                   {m.open}
                 </Link>
               )}
-              <a className="cl-btn cl-btn-sm cl-btn-primary" href={'tel:+88' + open.phone}>
-                <Icon d={ICONS.phone} size={16} />
-                {m.call}
-              </a>
+
             </div>
             <Conversation
               msgs={s.all.filter((x) => x.thread === open.id)}
@@ -140,7 +144,17 @@ export function Messages() {
               labels={m}
               note={(x) => {
                 const r = readings.get(x.id)
-                return r ? <SignNote msg={x} reading={r} patientId={patientId || null} /> : null
+                const detected = new Set(r?.signs.map((sign) => sign.code))
+                const extra = x.modelSigns?.filter((sign) => SYMPTOMS.includes(sign.code) && !detected.has(sign.code))
+                return (
+                  <>
+                    {r && <SignNote msg={x} reading={r} patientId={patientId || null} />}
+                    {!!extra?.length && <p className="cl-meta">
+                      {lang === 'bn' ? 'মডেলের পরামর্শ · যাচাই করুন' : 'Model candidates · verify manually'}
+                      {' · '}{extra.map((sign) => `${c.symptom[sign.code] ?? sign.code} (“${sign.evidence}”)`).join(', ')}
+                    </p>}
+                  </>
+                )
               }}
             />
             <div className="cl-thread-compose">
@@ -162,7 +176,8 @@ function SignNote({ msg, reading, patientId }: { msg: Msg; reading: Reading; pat
   const { store, raiseAlert } = useData()
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle')
   const r = reading.result!
-  const already = !!patientId && !!store?.alerts.some((a) => a.patient_id === patientId && a.status === 'open' && a.rule === r.rule)
+  const automatic = !!msg.demoEvent && msg.thread === 'p-001'
+  const already = automatic || !!patientId && !!store?.alerts.some((a) => a.patient_id === patientId && a.status === 'open' && a.rule === r.rule)
   const raise = async () => {
     if (!patientId) return
     setState('busy')
@@ -182,6 +197,7 @@ function SignNote({ msg, reading, patientId }: { msg: Msg; reading: Reading; pat
       setState('failed')
     }
   }
+  const confirmed = reading.signs.some((sign) => msg.modelSigns?.some((candidate) => candidate.code === sign.code))
   const evidence = [...reading.signs.map((x) => x.evidence), ...(reading.bp ? [`${reading.bp.systolic}/${reading.bp.diastolic}`] : [])]
   return (
     <div className={'cl-ai ' + r.level} aria-label={c.ai.label}>
@@ -196,6 +212,7 @@ function SignNote({ msg, reading, patientId }: { msg: Msg; reading: Reading; pat
           {c.ai.heard}: {evidence.map((e) => `“${e}”`).join(', ')}
         </span>
       </p>
+      {confirmed && <p className="cl-meta">{lang === 'bn' ? 'মডেল ও নিয়ম একই লক্ষণ পেয়েছে' : 'Model and rules found a matching sign'}</p>}
       {patientId && (
         <div className="cl-ai-act">
           {state === 'done' ? (

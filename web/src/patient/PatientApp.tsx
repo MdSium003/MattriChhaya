@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useLang } from '../i18n'
 import { ME, saidOf, THREADS, useMessages, type Msg } from '../messages'
@@ -7,11 +7,7 @@ import { Composer, Conversation, timeOf } from '../conversation'
 import { patientCopy } from './copy'
 import './patient.css'
 
-/* ------------------------------------------------------------------ *
- *  The mother's side: sign in with her number, see where she is in the
- *  pregnancy and her blood pressure, and talk to the clinic by text or
- *  voice. Any number signs in for now.
- * ------------------------------------------------------------------ */
+// The sample mother’s portal uses fictional data and browser-only messages.
 
 const KEY = 'mattrichaya-mother'
 const BN = '০১২৩৪৫৬৭৮৯'
@@ -50,10 +46,8 @@ function Brand() {
 function SignIn() {
   const { lang, toggle, switchTo, p } = useCopy()
   const nav = useNavigate()
-  const [phone, setPhone] = useState('')
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    localStorage.setItem(KEY, phone.trim() || me.phone)
+  const submit = () => {
+    sessionStorage.setItem(KEY, 'demo')
     nav('/patient', { replace: true })
   }
   return (
@@ -63,25 +57,15 @@ function SignIn() {
         <button type="button" className="pt-chip" onClick={toggle}>{switchTo}</button>
       </header>
       <main className="pt-signin-main">
-        <form className="pt-signin-form" onSubmit={submit}>
+        <div className="pt-signin-form">
           <Stitches n={9} />
-          <h1>{p.login.title}</h1>
-          <p className="pt-lede">{p.login.sub}</p>
-          <label className="pt-field">
-            <span>{p.login.phone}</span>
-            <input
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder={dg(lang, '01712 345678')}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </label>
-          <button type="submit" className="pt-btn pt-btn-primary pt-btn-block">{p.login.submit}</button>
+          <h1>{lang === 'bn' ? 'মায়ের ডেমো' : 'Mother portal demo'}</h1>
+          <p className="pt-lede">{lang === 'bn' ? 'নমুনা তথ্য ব্যবহার করুন। আসল রোগীর তথ্য দেবেন না।' : 'Use sample information. Please keep real patient information out of the demo.'}</p>
+          <button type="button" onClick={submit} className="pt-btn pt-btn-primary pt-btn-block">{lang === 'bn' ? 'ডেমো খুলুন' : 'Open demo'}</button>
           <p className="pt-muted pt-small">
             {p.login.staff} <Link to="/clinic/login">{p.login.staffLink}</Link>
           </p>
-        </form>
+        </div>
       </main>
     </div>
   )
@@ -151,21 +135,11 @@ function Urgent() {
         <h2>{p.urgent.title}</h2>
         <p>{p.urgent.body(dg(lang, `${last.s}/${last.d}`))}</p>
       </div>
-      <a className="pt-btn pt-btn-danger" href="tel:+8801700000000">
-        <PhoneIcon />
-        {p.urgent.call}
-      </a>
     </section>
   )
 }
 
-function PhoneIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
-    </svg>
-  )
-}
+
 
 // width of an element, so the chart draws at real pixels and its text stays readable
 function useWidth() {
@@ -270,13 +244,6 @@ function Danger() {
           <li key={i}>{i}</li>
         ))}
       </ul>
-      <div className="pt-danger-foot">
-        <a className="pt-btn pt-btn-primary" href="tel:+8801700000000">
-          <PhoneIcon />
-          {p.danger.call}
-        </a>
-        <p className="pt-muted pt-small">{p.danger.missed}</p>
-      </div>
     </section>
   )
 }
@@ -287,11 +254,13 @@ function Messages() {
   const mine = s.all.filter((m) => m.thread === ME)
   const labels = { ...p.msgs }
   // if what she just sent reads as a danger sign, tell her what to do now, not after the clinic replies
+  const [needsReview, setNeedsReview] = useState(false)
   const [warn, setWarn] = useState<'red' | 'amber' | null>(null)
   const week = THREADS.find((t) => t.id === ME)?.week ?? 0
   const check = (m: Omit<Msg, 'id' | 'at'>) => {
     const level = readMessage(saidOf({ ...m, id: '', at: '' }), week).result?.level ?? null
-    if (level) setWarn(level)
+    if (level) setWarn((current) => current === 'red' ? current : level)
+    if (m.kind === 'voice' && (!m.transcript || m.speechReview)) setNeedsReview(true)
   }
   return (
     <aside className="pt-msgs" aria-labelledby="pt-msgs-title">
@@ -308,16 +277,13 @@ function Messages() {
           <strong>{warn === 'red' ? p.msgs.redTitle : p.msgs.amberTitle}</strong>
           <p>{warn === 'red' ? p.msgs.redBody : p.msgs.amberBody}</p>
           <div className="pt-warn-actions">
-            <a className="pt-btn pt-btn-danger" href="tel:+8801700000000">
-              <PhoneIcon />
-              {p.msgs.call}
-            </a>
             <button type="button" className="pt-btn" onClick={() => setWarn(null)}>
               {p.msgs.dismiss}
             </button>
           </div>
         </div>
       )}
+      {needsReview && <p className="pt-muted" role="status">{lang === 'bn' ? 'অডিওর লেখা পাওয়া যায়নি। সম্ভব হলে লক্ষণটি লিখুন।' : 'No transcript was available. Type the symptom if you can.'}</p>}
       <Composer thread={ME} from="mother" lang={lang} labels={labels} onSent={check} />
     </aside>
   )
@@ -327,7 +293,7 @@ function Portal() {
   const { lang, toggle, switchTo, p } = useCopy()
   const nav = useNavigate()
   const out = () => {
-    localStorage.removeItem(KEY)
+    sessionStorage.removeItem(KEY)
     nav('/patient/login', { replace: true })
   }
   const name = lang === 'bn' ? me.name_bn : me.name_en
@@ -341,6 +307,7 @@ function Portal() {
           <button type="button" className="pt-link" onClick={out}>{p.signOut}</button>
         </div>
       </header>
+      <p className="pt-muted pt-small" role="note">{lang === 'bn' ? 'ডেমো · বার্তা এই ব্রাউজারেই থাকে।' : 'Demo · Messages stay in this browser.'}</p>
       <div className="pt-body">
         <main className="pt-main">
           <h1>{name}</h1>
@@ -358,7 +325,7 @@ function Portal() {
 
 // read on every visit, so signing in or out takes effect at once
 function Guard() {
-  return localStorage.getItem(KEY) ? <Portal /> : <Navigate to="/patient/login" replace />
+  return sessionStorage.getItem(KEY) ? <Portal /> : <Navigate to="/patient/login" replace />
 }
 
 export default function PatientApp() {

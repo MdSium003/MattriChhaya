@@ -87,9 +87,7 @@ export function VoiceNote({ id, secs, audio, lang, label }: { id: string; secs: 
 
 export type Take = { secs: number; audio?: string }
 
-/* Records from the microphone with live levels. If the browser has no
-   microphone or the mother says no, it still counts the seconds, so the
-   flow can be shown on any machine. */
+/* Records from the microphone and shows live levels once access is granted. */
 export function useRecorder(max = 60) {
   const [rec, setRec] = useState(false)
   const [secs, setSecs] = useState(0)
@@ -102,8 +100,10 @@ export function useRecorder(max = 60) {
   const t0 = useRef(0)
   const done = useRef<((t: Take | null) => void) | null>(null)
   const keep = useRef(true)
+  const attempt = useRef(0)
 
   const cleanup = () => {
+    attempt.current++
     cancelAnimationFrame(raf.current)
     stream.current?.getTracks().forEach((t) => t.stop())
     ctx.current?.close().catch(() => {})
@@ -118,20 +118,24 @@ export function useRecorder(max = 60) {
     parts.current = []
     keep.current = true
     setSecs(0)
-    setRec(true)
-    t0.current = performance.now()
+    const current = ++attempt.current
     let analyser: AnalyserNode | null = null
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (attempt.current !== current) {
+        s.getTracks().forEach((track) => track.stop())
+        return false
+      }
       stream.current = s
       const m = new MediaRecorder(s)
       m.ondataavailable = (e) => e.data.size && parts.current.push(e.data)
       m.onstop = () => {
-        const secs = (performance.now() - t0.current) / 1000
+        const secs = Math.min(max, (performance.now() - t0.current) / 1000)
         if (!keep.current) return done.current?.(null)
         const blob = new Blob(parts.current, { type: m.mimeType })
         const r = new FileReader()
         r.onload = () => done.current?.({ secs, audio: String(r.result) })
+        r.onerror = () => done.current?.(null)
         r.readAsDataURL(blob)
       }
       m.start()
@@ -142,8 +146,11 @@ export function useRecorder(max = 60) {
       analyser.fftSize = 256
       c.createMediaStreamSource(s).connect(analyser)
     } catch {
-      // no microphone: carry on counting
+      cleanup()
+      return false
     }
+    t0.current = performance.now()
+    setRec(true)
     const buf = new Uint8Array(128)
     let last = 0
     const tick = (now: number) => {
@@ -162,17 +169,19 @@ export function useRecorder(max = 60) {
         }
         setLevels((l) => [...l.slice(1), Math.max(0.08, v)])
       }
-      // at the limit the clock stops and waits for her to send
-      if (s >= max) return setSecs(max)
+      if (s >= max) {
+        if (mr.current?.state === 'recording') mr.current.pause()
+        return setSecs(max)
+      }
       raf.current = requestAnimationFrame(tick)
     }
     raf.current = requestAnimationFrame(tick)
+    return true
   }
 
   const finish = (save: boolean) =>
     new Promise<Take | null>((resolve) => {
       keep.current = save
-      const secs = (performance.now() - t0.current) / 1000
       if (mr.current && mr.current.state !== 'inactive') {
         done.current = (t) => {
           cleanup()
@@ -181,7 +190,7 @@ export function useRecorder(max = 60) {
         mr.current.stop()
       } else {
         cleanup()
-        resolve(save ? { secs } : null)
+        resolve(null)
       }
     })
 

@@ -80,14 +80,21 @@ export function CallList() {
                     <td className="cl-why">{p.dropout_reasons.map((r) => c.dropout[r] ?? r).join(', ') || '—'}</td>
                     <td className="cl-nowrap cl-muted">{p.last_contact_at ? ago(lang, p.last_contact_at) : c.calls.never}</td>
                     <td className="cl-row-act">
-                      <a
-                        className={'cl-btn cl-btn-sm' + (done ? '' : ' cl-btn-primary')}
-                        href={'tel:+88' + p.phone}
-                        onClick={() => setCalled((s) => new Set(s).add(p.id))}
-                      >
-                        <Icon d={ICONS.phone} size={16} />
-                        {done ? c.calls.done : c.calls.call}
-                      </a>
+                      {p.is_demo ? (
+                        <button
+                          type="button"
+                          className="cl-btn cl-btn-sm"
+                          disabled={done}
+                          onClick={() => setCalled((s) => new Set(s).add(p.id))}
+                        >
+                          {done ? c.calls.done : lang === 'bn' ? 'কল সিমুলেশন' : 'Simulate call'}
+                        </button>
+                      ) : (
+                        <a className="cl-btn cl-btn-sm cl-btn-primary" href={'tel:+88' + p.phone.replace(/^(\+?88)/, '')}>
+                          <Icon d={ICONS.phone} size={16} />
+                          {c.calls.call}
+                        </a>
+                      )}
                     </td>
                   </tr>
                 )

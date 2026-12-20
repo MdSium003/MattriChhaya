@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { send, textOf, type Msg } from './messages'
+import { extractSigns, localAI, transcribeBangla } from './lib/ai'
+import { send, saidOf, textOf, type Msg } from './messages'
+import { groundModelSigns } from './triage/bangla'
 import { startTranscriber, type Transcriber } from './triage/speech'
 import { useRecorder, VoiceNote, clock } from './voice'
 
@@ -81,6 +83,8 @@ export function Conversation({
                   <>
                     <VoiceNote id={m.id} secs={m.secs ?? 10} audio={m.audio} lang={lang} label={labels.play} />
                     {m.transcript && <p className="cv-transcript">“{m.transcript}”</p>}
+                    {m.speechModel && <p className="cv-transcript">{m.speechModel.split('/').at(-1)}</p>}
+                    {m.speechReview && <p className="cv-transcript">{lang === 'bn' ? 'মানুষের পর্যালোচনা দরকার' : 'Needs manual review'}</p>}
                   </>
                 ) : (
                   <p>{textOf(m.text, lang)}</p>
@@ -119,35 +123,106 @@ export function Composer({
   onSent?: (m: Omit<Msg, 'id' | 'at'>) => void
 }) {
   const [text, setText] = useState('')
-  const r = useRecorder(60)
+  const r = useRecorder(localAI ? 29 : 60)
   const words = useRef<Transcriber | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => () => words.current?.cancel(), [])
+
+  const storageError = lang === 'bn' ? 'বার্তা সংরক্ষণ করা যায়নি।' : 'The message could not be saved.'
 
   const post = (m: Omit<Msg, 'id' | 'at'>) => {
-    send(m)
+    try {
+      send(m)
+    } catch {
+      setError(storageError)
+      return false
+    }
+    setError('')
     onSent?.(m)
+    return true
   }
-  const submit = (e: FormEvent) => {
+  const modelCandidates = async (message: Omit<Msg, 'id' | 'at'>) => {
+    const report = saidOf({ ...message, id: '', at: '' })
+    if (!localAI || message.from !== 'mother' || !report) return
+    try {
+      const result = await extractSigns(report, AbortSignal.timeout(17000))
+      if (result.status === 'ok') message.modelSigns = groundModelSigns(report, result.signs)
+    } catch {
+      // The local phrase matcher can still process the report.
+    }
+  }
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     const t = text.trim()
-    if (!t) return
-    post({ thread, from, kind: 'text', text: t })
-    setText('')
+    if (!t || busy) return
+    const message = { thread, from, kind: 'text' as const, text: t }
+    setBusy(true)
+    await modelCandidates(message)
+    if (post(message)) setText('')
+    setBusy(false)
   }
   // a mother's voice note is also written down in Bangla, so the clinic can read it and check it
-  const record = () => {
-    r.start()
-    if (from === 'mother') words.current = startTranscriber('bn-BD')
+  const record = async () => {
+    setBusy(true)
+    setError('')
+    const started = await r.start()
+    if (started && from === 'mother' && !localAI) words.current = startTranscriber('bn-BD')
+    if (!started) setError(lang === 'bn' ? 'মাইক্রোফোন চালু করা যায়নি।' : 'The microphone could not be started.')
+    setBusy(false)
   }
   const cancel = () => {
     words.current?.cancel()
     words.current = null
     r.cancel()
   }
+  const sendAudio = async (audio: string, secs?: number, transcript?: string) => {
+    const message: Omit<Msg, 'id' | 'at'> = { thread, from, kind: 'voice', audio, secs, transcript }
+    if (from === 'mother' && localAI) {
+      const signal = AbortSignal.timeout(180000)
+      try {
+        const blob = await (await fetch(audio, { signal })).blob()
+        const speech = await transcribeBangla(blob, signal)
+        message.transcript = speech.transcript || undefined
+        message.speechModel = speech.model
+        message.speechReview = speech.status === 'review'
+      } catch {
+        message.speechReview = true
+      }
+    }
+    await modelCandidates(message)
+    post(message)
+  }
+
+  const fileInput = useRef<HTMLInputElement>(null)
+  const upload = (file?: File) => {
+    if (!file || busy) return
+    const invalid = lang === 'bn' ? '৩ MiB-এর মধ্যে একটি অডিও ফাইল দিন।' : 'Choose an audio file up to 3 MiB.'
+    if (!file.type.startsWith('audio/') || file.size > 3 * 1024 * 1024) {
+      setError(invalid)
+      return
+    }
+    setBusy(true)
+    setError('')
+    const reader = new FileReader()
+    reader.onerror = () => { setError(invalid); setBusy(false) }
+    reader.onload = async () => {
+      await sendAudio(String(reader.result))
+      setBusy(false)
+    }
+    reader.readAsDataURL(file)
+  }
+
   const finish = async () => {
+    if (busy) return
+    setBusy(true)
     const [take, transcript] = await Promise.all([r.stop(), words.current?.stop() ?? Promise.resolve('')])
     words.current = null
-    if (take && take.secs >= 0.6)
-      post({ thread, from, kind: 'voice', secs: Math.round(take.secs), audio: take.audio, transcript: transcript || undefined })
+    if (take?.audio && take.secs >= 0.6) {
+      await sendAudio(take.audio, Math.round(take.secs), transcript || undefined)
+    }
+    setBusy(false)
   }
 
   if (r.rec) {
@@ -166,7 +241,7 @@ export function Composer({
             ))}
           </span>
         </span>
-        <button type="button" className="cv-send" onClick={finish} aria-label={labels.send} title={labels.send}>
+        <button type="button" className="cv-send" onClick={finish} disabled={busy} aria-label={labels.send} title={labels.send}>
           <Ico d={SEND} />
         </button>
       </div>
@@ -174,14 +249,29 @@ export function Composer({
   }
 
   return (
+    <>
+    {error && <p role="alert">{error}</p>}
+    {busy && localAI && <p role="status">{lang === 'bn' ? 'অডিও প্রক্রিয়া চলছে…' : 'Processing audio…'}</p>}
     <form className="cv-compose" onSubmit={submit}>
-      <button type="button" className="cv-icon" onClick={record} aria-label={labels.record} title={labels.record}>
+      <button type="button" className="cv-icon" onClick={record} disabled={busy} aria-label={labels.record} title={labels.record}>
         <Ico d={MIC} />
       </button>
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={labels.placeholder} aria-label={labels.placeholder} />
-      <button type="submit" className="cv-send" disabled={!text.trim()} aria-label={labels.send} title={labels.send}>
+      <input maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder={labels.placeholder} aria-label={labels.placeholder} />
+      <button type="submit" className="cv-send" disabled={busy || !text.trim()} aria-label={labels.send} title={labels.send}>
         <Ico d={SEND} />
       </button>
     </form>
+    {localAI && from === 'mother' && (
+      <>
+        <input ref={fileInput} type="file" accept="audio/*" hidden onChange={(event) => {
+          upload(event.currentTarget.files?.[0])
+          event.currentTarget.value = ''
+        }} />
+        <button type="button" className="pt-link" disabled={busy} onClick={() => fileInput.current?.click()}>
+          {lang === 'bn' ? 'নমুনা অডিও আপলোড' : 'Upload demo audio'}
+        </button>
+      </>
+    )}
+    </>
   )
 }

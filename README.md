@@ -1,14 +1,14 @@
 # মাতৃছায়া · Mattrichaya
 
-**Every pregnancy followed. Every danger sign caught.**
+**Every pregnancy followed. Every danger sign heard.**
 
-A Bangla voice and SMS early-warning system for private maternity clinics in Bangladesh. Each mother gets a weekly check-in call on any phone, including a button phone, at no cost to her. A missed call reaches the clinic at any hour, and her family gets an SMS when a danger sign shows up. The clinic sees all of it on one dashboard.
+MattriChhaya is a Bangla voice and SMS follow-up prototype for private maternity clinics in Bangladesh. The proposed service includes weekly check-ins, missed-call callbacks and family SMS.
 
-> This repository is a working showcase: the landing site, the clinic dashboard and the mother's portal. The weekly calls and SMS are simulated in the browser and are not yet connected to a telephony provider. All patient data is generated demo data.
+> This repository is a working showcase: the landing site, the clinic dashboard and the mother's portal. The local showcase connects simulated calls and browser messages to the clinic dashboard. Live call and SMS delivery require a provider. Use only synthetic data in either configuration.
 
 ## Why
 
-Mothers in Bangladesh rarely die for lack of a first check-up. They die between check-ups. In the national maternal death reviews, 93% of the mothers who died had at least one check-up, but only 34% had completed four. High blood pressure, headaches and swelling build up over weeks, and nobody at the clinic hears about it.
+The maternal death review figures illustrate a gap in follow-up after the first check-up. In the national maternal death reviews, 93% of the mothers who died had at least one check-up, but only 34% had completed four. High blood pressure, headaches and swelling build up over weeks, and nobody at the clinic hears about it.
 
 71% of women in Bangladesh own a mobile phone, but only 26% use mobile internet. So Mattrichaya runs on voice calls and SMS, not a smartphone app.
 
@@ -16,7 +16,7 @@ Mothers in Bangladesh rarely die for lack of a first check-up. They die between 
 
 ## How it works
 
-The system reaches a mother in three ways:
+The proposed phone service has three contact paths:
 
 | Path | Who | What happens |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The system reaches a mother in three ways:
 | 2. Missed call | Mother | If something feels wrong, she gives a missed call at any hour and the clinic calls her back. |
 | 3. Family SMS | Family | When a danger sign is reported, the family gets an SMS saying what happened and where to go. |
 
-Every red or amber alert lands on the clinic dashboard with the reason it was raised. **The doctor always decides.**
+In the local demo, a matching message creates a dashboard alert with the rule that fired. **The doctor always decides.**
 
 ## What's in the app
 
@@ -37,8 +37,8 @@ Every red or amber alert lands on the clinic dashboard with the reason it was ra
 Some details:
 
 - **Bangla first.** Every screen switches between Bangla and English, including numerals and dates.
-- **Risk scoring.** Uses obstetric history, age and blood pressure (≥ 140/90, or a rise of 15 or more). Every score lists its reasons. See [`web/src/clinic/model.ts`](web/src/clinic/model.ts).
-- **Voice messages.** Mothers who cannot type can record a voice message. Where the browser offers speech recognition (Chrome, Edge), the voice note is also written down in Bangla.
+- **Risk scoring.** Uses obstetric history, age and blood pressure to produce a heuristic demo score. Every score lists its reasons. The prototype requires clinician validation before use with patients. See [`web/src/clinic/model.ts`](web/src/clinic/model.ts).
+- **Voice messages.** Mothers who cannot type can record a voice message. The local AI build transcribes recordings with Whisper-BN. The standalone showcase uses browser speech recognition where available.
 - **Bangla danger-sign check.** Every message from a mother, typed or spoken, is read for the twelve danger signs, in Bangla, Banglish or English, and run through the same triage rules as the weekly call. See below.
 - **Staff-only data.** Patient tables are protected by Supabase row level security. Only accounts marked `clinic_staff` can read them.
 
@@ -55,7 +55,7 @@ Mothers write the way they speak: “সকাল থেকে মাথা খ�
 
 What happens next:
 
-- **Clinic inbox.** Each flagged message shows the level, the rule and the exact words that triggered it. Conversations with unanswered red or amber messages move to the top, and staff can open an alert from a message in one click.
+- **Clinic inbox.** Each flagged message shows the level, the rule and the exact words that triggered it. Conversations with unanswered red or amber messages move to the top. New reports from the sample mother trigger dashboard alerts automatically.
 - **Mother's page.** If what she sends reads as a red sign, she is told straight away to call the clinic or go to hospital, without waiting for a reply.
 
 It sorts the inbox and never decides care; the doctor does. Tests: `npm test` (Node 22.18 or later).
@@ -71,23 +71,23 @@ It sorts the inbox and never decides care; the doctor does. Tests: `npm test` (N
 
 ## Getting started
 
-You need Node.js 20.19+ or 22.12+.
+You need Node.js 22.18 or later for the app, tests and seed script.
 
 ```bash
 git clone https://github.com/MdSium003/MattriChhaya.git
 cd MattriChhaya/web
-npm install
+npm ci
 npm run dev
 ```
 
 Open http://localhost:5173.
 
-**Supabase is optional.** Without it, the clinic dashboard generates the same demo data in the browser, so you can try everything locally. The mother's portal at `/patient/login` accepts any phone number.
+**Supabase is optional.** Without it, the clinic dashboard generates the same demo data in the browser, so you can try everything locally. The sample mother portal at `/patient/login` opens without requesting a phone number. Messages and clinic demo changes persist in this browser. In Supabase mode, the staff dashboard reads its database and browser-only messages stay out of that workspace.
 
 ### Connecting Supabase
 
 1. Create a Supabase project.
-2. Run the SQL in `web/supabase/setup.sql`, `step2-login.sql`, `step3-alert-actions.sql` and `step4-message-alerts.sql` (all in `web/supabase/`), in that order, in the SQL Editor. All are safe to run again. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
+2. Run the SQL in `web/supabase/setup.sql`, `step2-login.sql`, `step3-alert-actions.sql`, `step4-message-alerts.sql` and `step5-atomic-enrolment.sql` (all in `web/supabase/`), in that order, in the SQL Editor. For a fresh database, prefer applying the ordered migrations. The standalone setup files are for a fresh demo database. The same SQL is split into files in [`web/supabase/migrations`](web/supabase/migrations).
 3. Copy `web/.env.example` to `web/.env.local`, then fill in the values from **Project Settings → API**:
 
    ```env
@@ -139,6 +139,20 @@ web/
 presentation/              slide deck
 ```
 
+## Demo walkthrough
+
+Run `npm run dev` in `web/` with Supabase variables unset.
+
+1. On the landing page, choose **Missed-call callback** or **Weekly call** and select **1** for the sample bleeding report.
+2. Open **Demo dashboard**. Use a fictional email and password on the local staff sign-in. The new red alert appears at the top with its source and rule.
+3. Open the sample mother’s profile and mark the alert called, referred or resolved. Reload to confirm the status persists.
+4. Go to `/patient/login`, open the sample portal and send `রক্তপাত হচ্ছে`. With browser speech support and microphone permission, you can also record it in Bangla. A missing transcription leaves the audio available for human review.
+5. Return to the clinic dashboard in the same browser to see the alert and open the inbox to see its evidence. Use **Enroll** to demonstrate consent, the first BP reading and early risk review with fictional details.
+
+The [local AI build](ai/README.md) runs Whisper-BN, schema-constrained Qwen symptom extraction and XGBoost with exact TreeSHAP. Model output cannot override the independent alert rules. Live telephony and SMS remain simulated. Use fictional data.
+
+The browser test uploaded synthetic Bangla speech and verified that a positive bleeding report created one red dashboard alert. The negated recording created no bleeding alert, and the silent recording went to manual review. The staff profile displayed the XGBoost score and TreeSHAP contributions. The voice test used the locally quantized Mozilla checkpoint. See the [AI setup and validation details](ai/README.md).
+
 ## Status and roadmap
 
 **Done:** landing site, clinic dashboard, mother's portal, risk scoring, Supabase auth and row level security, bilingual interface.
@@ -169,7 +183,9 @@ Listed here as the Aethermind 2026 rules ask (section 7.2).
 
 **AI tools used while building**
 
+- **OpenAI Codex** assisted with the demo workflow, local AI integration, fixes and verification.
 - **Claude Code** (Anthropic) helped write and review code, including the 404 page, the alert actions and the Bangla danger-sign triage.
+- The [AI setup and model attribution](ai/README.md) lists the inference services and training data.
 
 If you used another AI tool for code, data, images, audio or the slide deck, add it to this list. Any image or video made fully by AI must also carry a visible label.
 

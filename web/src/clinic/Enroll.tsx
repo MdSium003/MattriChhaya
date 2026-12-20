@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { RiskExplanation } from './RiskExplanation'
 import { useData } from './data'
 import { num, village } from './format'
 import { gestWeek, HISTORY, scoreRisk, type Patient } from './model'
@@ -42,23 +43,25 @@ export function Enroll() {
     const dia = Number(ascii(f.dia))
     const err: typeof errors = {}
     if (!f.name.trim()) err.name = e.errors.name
-    if (!(age >= 12 && age <= 55)) err.age = e.errors.age
+    if (!Number.isInteger(age) || !(age >= 12 && age <= 55)) err.age = e.errors.age
     if (!PHONE.test(phone) || (family && !PHONE.test(family))) err.phone = e.errors.phone
-    if (weekNow === null || weekNow < 0 || weekNow > 42) err.lmp = e.errors.lmp
-    if (!(sys >= 60 && sys <= 260 && dia >= 30 && dia <= 180)) err.bp = e.errors.bp
+    if (weekNow === null || !Number.isFinite(weekNow) || f.lmp > new Date().toLocaleDateString('sv-SE') || weekNow < 0 || weekNow > 42) err.lmp = e.errors.lmp
+    if (!Number.isInteger(sys) || !Number.isInteger(dia) || !(sys >= 60 && sys <= 260 && dia >= 30 && dia <= 180 && sys > dia)) err.bp = e.errors.bp
     if (!f.calls || !f.data) err.consent = e.errors.consent
+    const gravida = Number(ascii(f.gravida))
+    const parity = Number(ascii(f.parity))
+    const badHistory = !Number.isInteger(gravida) || !Number.isInteger(parity) || gravida < 1 || gravida > 15 || parity < 0 || parity >= gravida
     setErrors(err)
-    if (Object.keys(err).length) return
-
-    const gravida = Math.max(1, Number(ascii(f.gravida)) || 1)
+    setFail(badHistory ? (lang === 'bn' ? 'গর্ভধারণ ও প্রসবের সংখ্যা যাচাই করুন।' : 'Check the pregnancy and prior birth counts.') : null)
+    if (saving || Object.keys(err).length || badHistory) return
     const history = [...f.history.filter((h) => h !== 'first_pregnancy'), ...(gravida === 1 ? ['first_pregnancy'] : [])]
     const risk = scoreRisk({ age, history }, [{ systolic: sys, diastolic: dia }])
     const now = new Date().toISOString()
     const p: Patient = {
-      id: 'p-' + Date.now().toString(36),
+      id: 'p-' + crypto.randomUUID(),
       name_bn: f.name.trim(), name_en: f.name.trim(), age, phone, family_phone: family || null,
       village: f.village.trim() || 'Kaliakair', lmp: f.lmp, enrolled_at: now,
-      gravida, parity: Math.max(0, Number(ascii(f.parity)) || 0), history,
+      gravida, parity: parity, history,
       risk_level: risk.level, risk_score: risk.score, risk_reasons: risk.reasons,
       dropout_risk: 0.1, dropout_reasons: family ? [] : ['no_family_phone'],
       consent_calls: f.calls, consent_family_sms: f.sms && !!family, consent_data: f.data, consent_at: now,
@@ -92,10 +95,11 @@ export function Enroll() {
             <span>{c.patient.score} {num(lang, done.risk_score)}</span>
             <span>{c.patient.week(num(lang, w))}</span>
           </p>
-          {done.risk_level === 'high' && w < 16 && <p className="cl-note">{c.patient.aspirin}</p>}
+          {done.risk_level === 'high' && w < 16 && <p className="cl-note">{c.patient.earlyReview}</p>}
           <ul className="cl-rules">
             {done.risk_reasons.map((r) => <li key={r.code}>{c.reason[r.code] ?? r.code}</li>)}
           </ul>
+          <RiskExplanation age={done.age} systolic={Number(ascii(f.sys))} diastolic={Number(ascii(f.dia))} />
           <div className="cl-actions">
             <Link className="cl-btn cl-btn-primary" to={`/clinic/patients/${done.id}`}>{e.open}</Link>
             <button type="button" className="cl-btn" onClick={() => { setF(EMPTY); setDone(null) }}>{e.another}</button>
@@ -113,6 +117,7 @@ export function Enroll() {
         <div>
           <h1>{e.title}</h1>
           <p className="cl-lede">{e.sub}</p>
+          <p className="cl-muted">{lang === 'bn' ? 'ডেমোর জন্য শুধু কাল্পনিক তথ্য দিন।' : 'Use fictional details for this demo.'}</p>
         </div>
       </header>
 
@@ -120,11 +125,11 @@ export function Enroll() {
         <fieldset className="cl-card">
           <legend>{e.sections.who}</legend>
           <div className="cl-fields">
-            <label className="cl-span-2">{e.f.name}<input value={f.name} onChange={(x) => set('name', x.target.value)} autoComplete="off" />{err('name')}</label>
+            <label className="cl-span-2">{e.f.name}<input maxLength={120} value={f.name} onChange={(x) => set('name', x.target.value)} autoComplete="off" />{err('name')}</label>
             <label>{e.f.age}<input inputMode="numeric" value={f.age} onChange={(x) => set('age', x.target.value)} />{err('age')}</label>
             <label>
               {e.f.village}
-              <input list="cl-villages" value={f.village} onChange={(x) => set('village', x.target.value)} />
+              <input maxLength={80} list="cl-villages" value={f.village} onChange={(x) => set('village', x.target.value)} />
               <datalist id="cl-villages">{VILLAGES.map((v) => <option key={v} value={v}>{village(lang, v)}</option>)}</datalist>
             </label>
             <label>{e.f.phone}<input inputMode="tel" value={f.phone} onChange={(x) => set('phone', x.target.value)} placeholder="01XXXXXXXXX" />{err('phone')}</label>

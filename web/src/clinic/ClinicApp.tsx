@@ -12,6 +12,7 @@ import { CallList } from './CallList'
 import { Login } from './Login'
 import { Messages } from './Messages'
 import { THREADS, unread, useMessages } from '../messages'
+import { supabase } from '../lib/supabase'
 import './clinic.css'
 
 function Sidebar() {
@@ -21,7 +22,7 @@ function Sidebar() {
   const openAlerts = store?.alerts.filter((a) => a.status === 'open').length ?? 0
   const toCall = store?.patients.filter((p) => p.dropout_risk >= 0.4).length ?? 0
   const msgs = useMessages()
-  const newMsgs = THREADS.reduce((n, t) => n + unread(msgs, t.id), 0)
+  const newMsgs = supabase ? 0 : THREADS.reduce((n, t) => n + unread(msgs, t.id), 0)
   const { lang } = useLang()
   const n = (v: number) => (v ? digits(lang, String(v)) : '')
   return (

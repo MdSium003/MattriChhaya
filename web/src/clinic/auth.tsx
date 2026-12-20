@@ -101,6 +101,6 @@ export function RequireStaff({ children }: { children: ReactNode }) {
   const { ready, staff } = useAuth()
   const loc = useLocation()
   if (!ready) return null
-  if (!staff) return <Navigate to="/clinic/login" replace state={{ from: loc.pathname }} />
+  if (!staff?.isStaff) return <Navigate to="/clinic/login" replace state={{ from: loc.pathname }} />
   return <>{children}</>
 }

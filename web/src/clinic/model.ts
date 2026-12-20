@@ -1,3 +1,5 @@
+import signCodes from '../triage/signs.json' with { type: 'json' }
+
 /* ------------------------------------------------------------------ *
  *  The clinic's data: types, the rules that score risk, and a demo
  *  generator for the showcase.
@@ -69,20 +71,7 @@ export type Alert = {
 export type Store = { patients: Patient[]; bp: BpReading[]; checkins: Checkin[]; alerts: Alert[] }
 
 // the twelve danger signs the voice line listens for
-export const SYMPTOMS = [
-  'headache',
-  'blurred_vision',
-  'swelling',
-  'epigastric_pain',
-  'fits',
-  'bleeding',
-  'water_breaking',
-  'less_movement',
-  'fever',
-  'breathless',
-  'vomiting',
-  'belly_pain',
-] as const
+export const SYMPTOMS = signCodes
 
 export const HISTORY = [
   'prior_preeclampsia',
@@ -103,7 +92,7 @@ export const gestWeek = (lmp: string, at: number = Date.now()) =>
 
 /* ---------- rules: WHO / NICE style, the reasons always shown ---------- */
 
-// NICE NG133: one high-risk factor, or two moderate ones, means aspirin from 12 weeks
+// Illustrative risk factors for prioritizing staff review.
 const HIGH = new Set(['prior_preeclampsia', 'chronic_htn', 'diabetes', 'kidney'])
 const MODERATE = new Set(['first_pregnancy', 'age_over_35', 'bmi_over_30', 'twins', 'long_interval'])
 
@@ -126,7 +115,7 @@ export function scoreRisk(p: { age: number; history: string[] }, bp: { systolic:
   const highCount = reasons.filter((r) => HIGH.has(r.code) || r.code === 'bp_high').length
   const modCount = reasons.filter((r) => MODERATE.has(r.code)).length
   const level: RiskLevel = highCount >= 1 || modCount >= 2 ? 'high' : modCount === 1 || reasons.length > 0 ? 'medium' : 'low'
-  return { level, score, reasons, aspirin: highCount >= 1 || modCount >= 2 }
+  return { level, score, reasons }
 }
 
 // a red alert needs a rule match; the rule's name is stored with it
@@ -139,7 +128,7 @@ export function triage(symptoms: string[], bp: { systolic: number; diastolic: nu
   if (s.has('water_breaking') && week < 37) return { level: 'red' as const, rule: 'preterm_rupture' }
   if (bp && (bp.systolic >= 140 || bp.diastolic >= 90)) return { level: 'amber' as const, rule: 'raised_bp' }
   if (s.has('less_movement')) return { level: 'amber' as const, rule: 'less_movement' }
-  if (s.has('fever') || s.has('breathless') || s.has('vomiting') || s.has('swelling') || s.has('headache') || s.has('belly_pain'))
+  if (SYMPTOMS.some((symptom) => s.has(symptom)))
     return { level: 'amber' as const, rule: 'symptom_review' }
   return null
 }

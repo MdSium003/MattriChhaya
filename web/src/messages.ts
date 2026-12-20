@@ -17,7 +17,12 @@ export type Msg = {
   audio?: string
   // the words of a voice note, from speech recognition, when the browser has it
   transcript?: string
+  speechModel?: string
+  speechReview?: boolean
+  modelSigns?: { code: string; evidence: string }[]
   at: string
+  demoEvent?: number
+  path?: 1 | 2
 }
 export type Thread = {
   id: string
@@ -97,11 +102,13 @@ if (typeof window !== 'undefined') {
 
 export function send(m: Omit<Msg, 'id' | 'at'>) {
   const added = load<Msg[]>(KEY, [])
-  added.push({ ...m, id: 'm' + Date.now().toString(36), at: new Date().toISOString() })
+  const demoEvent = added.reduce((max, message) => Math.max(max, message.demoEvent ?? 0), Date.now() - 1) + 1
+  added.push({ ...m, id: crypto.randomUUID(), demoEvent, at: new Date().toISOString() })
   try {
     localStorage.setItem(KEY, JSON.stringify(added))
   } catch {
-    // a long voice note can fill the browser's storage; drop its sound, keep the message
+    // Preserve an intelligible transcript when there is no room for the recording.
+    if (!m.audio || !m.transcript) throw new Error('Unable to save message')
     added[added.length - 1].audio = undefined
     localStorage.setItem(KEY, JSON.stringify(added))
   }
@@ -130,4 +137,4 @@ export const unread = (s: State, thread: string) =>
 export const textOf = (t: Text | undefined, lang: 'bn' | 'en') => (t === undefined ? '' : typeof t === 'string' ? t : t[lang])
 
 // what she actually said, in her words: the Bangla text, or a voice note's transcript
-export const saidOf = (m: Msg) => (m.kind === 'voice' ? (m.transcript ?? '') : textOf(m.text, 'bn'))
+export const saidOf = (m: Msg) => (m.kind === 'voice' ? (m.speechReview ? '' : m.transcript ?? '') : textOf(m.text, 'bn'))

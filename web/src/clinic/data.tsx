@@ -1,6 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
-import { demoStore, type Alert, type AlertStatus, type BpReading, type Patient, type Store } from './model'
+import { readDemo, saveDemo, withDemoReports } from './demo'
+import { useMessages } from '../messages'
+import { type Alert, type AlertStatus, type BpReading, type Patient, type Store } from './model'
 
 /* ------------------------------------------------------------------ *
  *  One load of the whole clinic, shared by every page, read as the
@@ -21,9 +23,16 @@ const DataContext = createContext<Ctx | null>(null)
 async function load(): Promise<Store> {
   const db = supabase!
   const all = async <T,>(table: string, order: string) => {
-    const { data, error } = await db.from(table).select('*').order(order).range(0, 9999)
-    if (error) throw new Error(error.message)
-    return data as T[]
+    const rows: T[] = []
+    const size = 500
+    for (let offset = 0; ; offset += size) {
+      let request = db.from(table).select('*').order(order)
+      if (order !== 'id') request = request.order('id')
+      const { data, error } = await request.range(offset, offset + size - 1)
+      if (error) throw new Error(error.message)
+      rows.push(...data as T[])
+      if (data.length < size) return rows
+    }
   }
   const [patients, bp, checkins, alerts] = await Promise.all([
     all<Store['patients'][number]>('patients', 'id'),
@@ -36,14 +45,20 @@ async function load(): Promise<Store> {
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [store, setStore] = useState<Store | null>(null)
+  const [remote, setStore] = useState<Store | null>(null)
+  const [demo, setDemo] = useState(readDemo)
+  const messages = useMessages()
+  const store = useMemo(() => supabase ? remote : withDemoReports(demo, messages.all), [remote, demo, messages.all])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let live = true
     if (!supabase) {
-      setStore(demoStore())
-      return
+      const sync = (event: StorageEvent) => {
+        if (event.key === 'mattrichaya-clinic-demo-v1' || event.key === null) setDemo(readDemo())
+      }
+      window.addEventListener('storage', sync)
+      return () => window.removeEventListener('storage', sync)
     }
     load()
       .then((s) => live && setStore(s))
@@ -55,10 +70,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const enroll = useCallback(async (p: Patient, bp: BpReading) => {
     if (supabase) {
-      const a = await supabase.from('patients').insert(p)
-      if (a.error) throw new Error(a.error.message)
-      const b = await supabase.from('bp_readings').insert(bp)
-      if (b.error) throw new Error(b.error.message)
+      const { error } = await supabase.rpc('enroll_demo_patient', { patient: p, reading: bp })
+      if (error) throw new Error(error.message)
+    } else {
+      const next = readDemo()
+      next.store.patients.push(p)
+      next.store.bp.push(bp)
+      saveDemo(next)
+      setDemo(next)
+      return
     }
     setStore((s) => (s ? { ...s, patients: [...s.patients, p], bp: [...s.bp, bp] } : s))
   }, [])
@@ -72,6 +92,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!data?.length) throw new Error('not-allowed')
       handledAt = (data[0].handled_at as string | null) ?? handledAt
     }
+    if (!supabase) {
+      const next = readDemo()
+      next.statuses[id] = { status, handled_at: handledAt }
+      saveDemo(next)
+      setDemo(next)
+      return
+    }
     setStore((s) => (s ? { ...s, alerts: s.alerts.map((a) => (a.id === id ? { ...a, status, handled_at: handledAt } : a)) } : s))
   }, [])
 
@@ -81,6 +108,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.from('alerts').insert(a).select('id').single()
       if (error) throw new Error(error.message)
       id = data.id as number
+    } else {
+      const next = readDemo()
+      next.store.alerts.push({ ...a, id })
+      saveDemo(next)
+      setDemo(next)
+      return
     }
     setStore((s) => (s ? { ...s, alerts: [{ ...a, id }, ...s.alerts] } : s))
   }, [])
