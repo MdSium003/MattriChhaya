@@ -69,6 +69,10 @@ It sorts the inbox and never decides care; the doctor does. Tests: `npm test` (N
 - Plain CSS with no UI framework, and hand-drawn SVG charts
 - [oxlint](https://oxc.rs) for linting
 
+## Full AI demo
+
+From a fresh clone, run `bash setup-ai-demo.sh`. The launcher downloads the public models, quantizes Whisper-BN, trains XGBoost, installs dependencies and starts the three localhost services. It generates its own local service key. See [prerequisites and demo instructions](ai/README.md).
+
 ## Getting started
 
 You need Node.js 22.18 or later for the app, tests and seed script.

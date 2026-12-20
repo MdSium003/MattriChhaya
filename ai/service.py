@@ -19,6 +19,7 @@ from extraction import extract
 MODEL_ID = os.getenv("WHISPER_BN_MODEL", "mozilla-ai/whisper-large-v3-bn")
 GGML_PATH = os.getenv("WHISPER_BN_GGML")
 ARTIFACTS = Path(os.getenv("MATRI_AI_ARTIFACTS", Path(__file__).parent / "artifacts"))
+FFMPEG = os.getenv("MATRI_FFMPEG", "ffmpeg")
 MAX_AUDIO = 3 * 1024 * 1024
 ASR_LOCK = Lock()
 app = FastAPI(title="MattriChhaya local demo AI", docs_url=None, redoc_url=None, openapi_url=None)
@@ -58,7 +59,7 @@ def decode_audio(audio):
 
     try:
         pcm = subprocess.run(
-            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe",
+            [FFMPEG, "-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe",
              "-i", "pipe:0", "-vn", "-t", "31", "-ar", "16000", "-ac", "1", "-f", "s16le", "pipe:1"],
             input=audio, capture_output=True, timeout=12, check=True,
         ).stdout
@@ -139,7 +140,7 @@ def speech_result(text, confidence):
 
 @app.get("/api/ai/health")
 def health():
-    return {"speech": shutil.which("ffmpeg") is not None, "risk": (ARTIFACTS / "risk.ubj").is_file()}
+    return {"speech": shutil.which(FFMPEG) is not None, "risk": (ARTIFACTS / "risk.ubj").is_file()}
 
 
 @app.post("/api/ai/transcribe")

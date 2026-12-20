@@ -4,7 +4,21 @@ The browser sends demo audio to a loopback FastAPI service through Vite. FFmpeg 
 
 An optional local Qwen model proposes evidence spans in a JSON schema restricted to the same 12 symptom codes as the web app. The service checks that every quotation actually occurs in the report. The web app independently checks wording, context and negation before running the clinical alert rules. Language model candidates without corroboration appear in the inbox for staff review. Neither the language model nor XGBoost can set alert severity.
 
-## Setup
+## One-command setup
+
+From the repo root:
+
+```sh
+bash setup-ai-demo.sh
+```
+
+Use Node.js 22.18+ and either [uv](https://docs.astral.sh/uv/getting-started/installation/) or Python 3.12. The launcher supports macOS and 64-bit Linux (including WSL2). On macOS, have Homebrew available to install missing native tools. On Linux, have Git, CMake and a C++ compiler installed if the llama.cpp and whisper.cpp executables are missing. Linux builds those tools locally when needed.
+
+The first run needs several GB of downloads and about 15 GB of free disk space for caches and conversion. Later runs reuse the prepared files. No Kaggle, Supabase or model-provider credential is needed for the synthetic demo. The app prints the patient and clinic URLs once ready. Use Ctrl+C to stop all three services.
+
+Use `bash setup-ai-demo.sh --setup-only` to prepare everything without starting the services. Override occupied ports with `MATRI_WEB_PORT`, `MATRI_AI_PORT` and `MATRI_LLM_PORT`. Model files and logs stay under ignored `ai/artifacts/` by default.
+
+## Manual setup
 
 Use Python 3.12, Node 22.18+, FFmpeg and Vite. On macOS, XGBoost requires the OpenMP runtime (`brew install libomp`). Keep both inference services bound to localhost. Enable this build only with fictional reports and demo recordings.
 
@@ -70,4 +84,4 @@ The browser smoke test used synthetic Bangla recordings on an 8 GB Apple M2. The
 - [Mozilla.ai Whisper Large V3 Bangla](https://huggingface.co/mozilla-ai/whisper-large-v3-bn), Transformers and PyTorch for local speech recognition.
 - [Qwen3 1.7B](https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF) and [llama.cpp](https://github.com/ggml-org/llama.cpp) for constrained symptom candidates.
 - [XGBoost](https://xgboost.readthedocs.io/en/stable/prediction.html) for training and exact TreeSHAP contributions.
-- FastAPI and FFmpeg for the local service and audio decoding. Apple’s Piya voice was used for synthetic audio during smoke testing.
+- FastAPI and FFmpeg for the local service and audio decoding. The automated launcher uses FFmpeg from imageio-ffmpeg and whisper.cpp for the quantized model. Apple’s Piya voice was used for synthetic audio during smoke testing.
