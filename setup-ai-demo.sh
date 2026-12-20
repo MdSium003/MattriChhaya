@@ -143,6 +143,7 @@ PY
 # The launcher always uses the synthetic browser-only workspace.
 export VITE_LOCAL_AI=1 VITE_SUPABASE_URL='' VITE_SUPABASE_ANON_KEY=''
 export WHISPER_BN_GGML="$MATRI_AI_ARTIFACTS/whisper-large-v3-bn-q5_0.bin"
+export MATRI_AI_KEY="${MATRI_AI_KEY:-$("$python" -c 'from secrets import token_urlsafe; print(token_urlsafe(32))')}"
 export MATRI_LLM_KEY="$("$python" -c 'from secrets import token_urlsafe; print(token_urlsafe(32))')"
 
 pids=()

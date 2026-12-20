@@ -1,4 +1,5 @@
 """Local-only inference endpoints for the synthetic showcase."""
+import hmac
 import json
 import os
 import shutil
@@ -28,8 +29,10 @@ app = FastAPI(title="MattriChhaya local demo AI", docs_url=None, redoc_url=None,
 def demo_request(request):
     # The Vite proxy is same-origin. A cross-origin webpage cannot set this
     # header without a successful preflight (this service enables no CORS).
-    if request.headers.get("X-Mattri-Demo") != "1":
-        raise HTTPException(403, "Local demo requests only")
+    key = os.getenv("MATRI_AI_KEY", "").encode()
+    given = request.headers.get("X-Mattri-Key", "").encode()
+    if request.headers.get("X-Mattri-Demo") != "1" or not key or not hmac.compare_digest(given, key):
+        raise HTTPException(403, "Invalid inference credentials")
 
 
 @lru_cache(maxsize=1)

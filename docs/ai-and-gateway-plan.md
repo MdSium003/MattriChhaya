@@ -98,3 +98,10 @@ Then add the dispatcher timer from `web/supabase/README.md` (needs `pg_net`).
 2. A2 and B5 share the AI key: set the same value on the AI server, in Supabase secrets and in Vercel.
 3. Never put `SUPABASE_SECRET_KEY` or the gateway secret in Vercel's `VITE_` variables.
 4. Use only synthetic data until hosting moves to Bangladesh (see `web/supabase/README.md`).
+
+## Implementation and remaining verification
+
+- The laptop uses the same Whisper-BN, Qwen and XGBoost models. Inference now requires a shared key. The Vite and Vercel proxies attach it on the server.
+- A temporary Cloudflare tunnel returned the public health response and 403 for a keyless inference request. A stable hostname and deployed Vercel environment still need project access.
+- [Benchmark results for the pitch deck](ai-evaluation.md) report 48 text cases and 12 synthetic clips.
+- [Gateway handover](gateway-handover.md) records provider selection criteria, bridge and callback contracts, and the native recording prompts. SQL step 9 routes live OTP and alert SMS and atomically leases outbox rows. An approved provider account, sandbox credentials and vendor webhook specification are still needed before live delivery can be verified.

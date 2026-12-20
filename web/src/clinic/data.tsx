@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
+import { getLocalStore, listenLocalStore, localMessage, updateLocalStore } from './local-demo'
 import { placeWeeklyCall } from '../lib/gateway'
 import {
   gestWeek, triage,
@@ -101,8 +102,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) {
-      setError('not-configured')
-      return
+      const refresh = () => setStore(getLocalStore())
+      refresh()
+      return listenLocalStore(refresh)
     }
     let live = true
     load()
@@ -136,12 +138,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [patch])
 
   const enroll = useCallback(async (p: Patient, bp: BpReading) => {
+    if (!supabase) { updateLocalStore((s) => ({ ...s, patients: [...s.patients, p], bp: [...s.bp, bp] })); return }
     must(await db().rpc('enroll_demo_patient', { patient: p, reading: bp }))
     patch((s) => ({ ...s, patients: [...s.patients, p], bp: [...s.bp, bp] }))
   }, [patch])
 
   const setAlertStatus = useCallback(async (id: number, status: AlertStatus, referral?: { to: number; note: string }) => {
     const change = { status, ...(referral ? { referred_to: referral.to, referral_note: referral.note || null } : {}) }
+    if (!supabase) { updateLocalStore((s) => ({ ...s, alerts: s.alerts.map((a) => a.id === id ? { ...a, ...change, handled_at: new Date().toISOString() } : a) })); return }
     // row level security turns a refused update into zero rows, not an error
     const rows = must(await db().from('alerts').update(change).eq('id', id).select('*')) as Alert[]
     if (!rows.length) throw new Error('not-allowed')
@@ -149,11 +153,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [patch])
 
   const raiseAlert = useCallback(async (a: Omit<Alert, 'id'>) => {
+    if (!supabase) { updateLocalStore((s) => ({ ...s, alerts: [{ ...a, id: Date.now() }, ...s.alerts] })); return }
     const row = must(await db().from('alerts').insert(a).select('*').single()) as Alert
     patch((s) => ({ ...s, alerts: upsert(s.alerts, row, (x) => x.id, true) }))
   }, [patch])
 
   const reply = useCallback(async (patientId: string, draft: Draft) => {
+    if (!supabase) { localMessage(patientId, 'clinic', draft); return }
     const row = must(await db().from('messages').insert({ ...draft, patient_id: patientId, sender: 'clinic' }).select('*').single()) as Msg
     patch((s) => ({ ...s, messages: upsert(s.messages, row, (m) => m.id) }))
     // her reply also goes out as an SMS, through the gateway
@@ -169,6 +175,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [patch, store])
 
   const markRead = useCallback(async (patientId: string) => {
+    if (!supabase) {
+      updateLocalStore((s) => ({ ...s, messages: s.messages.map((m) => m.patient_id === patientId && m.sender === 'mother' ? { ...m, read_at: new Date().toISOString() } : m) }))
+      return
+    }
     const at = new Date().toISOString()
     patch((s) => ({ ...s, messages: s.messages.map((m) => (m.patient_id === patientId && m.sender === 'mother' && !m.read_at ? { ...m, read_at: at } : m)) }))
     await db().from('messages').update({ read_at: at }).eq('patient_id', patientId).eq('sender', 'mother').is('read_at', null)

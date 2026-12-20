@@ -7,6 +7,7 @@ Run each file once in the Supabase SQL Editor (all are safe to run again):
 1. `setup.sql`, then `step2-login.sql`
 2. `step6-live-workspace.sql` (includes steps 3 to 5)
 3. `step8-platform.sql` (clinics, roles, audit log, consent, the schedule; it also replaces `step7`)
+4. `step9-gateway-delivery.sql` (live OTP and alert routing, outbox leases)
 
 `step8` schedules `public.cron_tick()` every 15 minutes with **pg_cron**. If it prints a notice that pg_cron is missing, enable it under **Database → Extensions** and run `step8` again. The tick:
 
@@ -18,7 +19,7 @@ Then, from `web/`: `npm run seed` for the synthetic clinic, and `npm run fit:dro
 
 ## Connecting a real SMS/voice provider
 
-Everything provider-specific lives in **`functions/_shared/provider.ts`**: implement `sendSms` and `startCall` with the provider's API. The rest is ready:
+The dispatcher uses the HTTPS bridge contract in [the provider handover](../../docs/gateway-handover.md). An approved provider account and a provider-specific bridge are required for live calls and SMS.
 
 | Piece | What it does |
 | --- | --- |
@@ -35,23 +36,26 @@ Deploy (Supabase CLI, from `web/`):
 npm run sync:functions          # copies the danger-sign reader and triage rules
 supabase functions deploy gateway-webhook --no-verify-jwt
 supabase functions deploy gateway-dispatch --no-verify-jwt
-supabase secrets set GATEWAY_WEBHOOK_SECRET=<long random> AI_SERVER_URL=<https://your-ai-server> AI_SERVER_KEY=<shared key>
+# Set actual values in an ignored secrets file or the Supabase dashboard.
+supabase secrets set --env-file /path/to/private-gateway.env
 ```
 
-Run the dispatcher every two minutes (needs the `pg_net` extension):
+Store the dispatcher secret in Supabase Vault under `mattrichhaya_gateway_webhook_secret`, then schedule it every two minutes with `pg_cron` and `pg_net` enabled:
 
 ```sql
 select cron.schedule('mattrichhaya-dispatch', '*/2 * * * *', $$
   select net.http_post(
     url := 'https://<project-ref>.supabase.co/functions/v1/gateway-dispatch',
-    headers := jsonb_build_object('x-gateway-secret', '<the same secret>')
+    headers := jsonb_build_object('x-gateway-secret', (
+      select decrypted_secret from vault.decrypted_secrets where name = 'mattrichhaya_gateway_webhook_secret'
+    ))
   )
 $$);
 ```
 
 Then switch the clinic to **Live** in the app's Settings.
 
-Voice recordings go to the local AI server's `/api/ai/transcribe` with the headers `X-Mattri-Demo: 1` and `X-Mattri-Key: <AI_SERVER_KEY>`; the server should check that key before exposing itself beyond localhost.
+Voice recordings go to the local AI server's `/api/ai/transcribe` with the headers `X-Mattri-Demo: 1` and `X-Mattri-Key: <AI_SERVER_KEY>`; the server checks that key on inference routes. Set `PROVIDER_AUDIO_HOSTS` to the exact comma-separated HTTPS hostnames from the approved provider.
 
 ## Data residency
 

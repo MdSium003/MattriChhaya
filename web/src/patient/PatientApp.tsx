@@ -4,6 +4,7 @@ import { useLang } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { saidOf, type Draft, type Msg } from '../messages'
 import { readMessage } from '../triage/bangla'
+import { getLocalStore, listenLocalStore, localMessage, LOCAL_MOTHER, LOCAL_SESSION } from '../clinic/local-demo'
 import { gestWeek } from '../clinic/model'
 import { Composer, Conversation, timeOf } from '../conversation'
 import { Logo } from '../components/Logo'
@@ -117,7 +118,12 @@ function SignIn() {
         <div className="pt-signin-form">
           <Logo size={72} className="pt-signin-logo" />
           <h1>{l.title}</h1>
-          {step === 'phone' ? (
+          {!supabase ? (
+            <button type="button" className="pt-btn pt-btn-primary pt-btn-block" onClick={() => {
+              session.set(LOCAL_SESSION)
+              nav('/patient', { replace: true })
+            }}>{lang === 'bn' ? 'নমুনা ডেমো খুলুন' : 'Open demo'}</button>
+          ) : step === 'phone' ? (
             <form onSubmit={request}>
               <p className="pt-lede">{l.sub}</p>
               <label className="pt-field">
@@ -178,7 +184,21 @@ function useMother(token: string) {
   }, [token, fail])
 
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) {
+      const refresh = () => {
+        const store = getLocalStore()
+        const patient = store.patients.find((p) => p.id === LOCAL_MOTHER)
+        if (!patient) return
+        const { settings } = store
+        setHome({ patient: { ...patient, next_visit_at: patient.next_visit_at ?? null }, bp: store.bp.filter((r) => r.patient_id === LOCAL_MOTHER), clinic: {
+          name_bn: settings.clinic_name_bn, name_en: settings.clinic_name_en, phone: null, doctor: settings.doctor_name,
+          call_day: settings.weekly_call_day, call_hour: settings.weekly_call_hour,
+        } })
+        setMsgs(store.messages.filter((m) => m.patient_id === LOCAL_MOTHER))
+      }
+      refresh()
+      return listenLocalStore(refresh)
+    }
     supabase.rpc('mother_home', { p_token: token }).then(({ data, error }) => (error ? fail(error.code) : setHome(data as Home)))
     void pull()
     // the clinic's replies arrive within a few seconds, and at once when she comes back to the page
@@ -191,7 +211,7 @@ function useMother(token: string) {
   }, [token, pull, fail])
 
   const send = useCallback(async (d: Draft, week: number) => {
-    if (!supabase) throw new Error('offline')
+    if (!supabase) return localMessage(LOCAL_MOTHER, 'mother', d)
     const reading = readMessage(saidOf({ kind: d.kind, body: d.body ?? null, transcript: d.transcript ?? null, speech_review: !!d.speech_review }), week)
     const alert = reading.result && {
       level: reading.result.level,

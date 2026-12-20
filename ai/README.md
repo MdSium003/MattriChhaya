@@ -37,6 +37,8 @@ ai/.venv/bin/hf download mozilla-ai/whisper-large-v3-bn \
 
 The default Whisper checkpoint requires several GB of disk and memory. `WHISPER_BN_MODEL` and `WHISPER_BN_REVISION` let a local operator select another compatible Bengali Whisper checkpoint or snapshot. The service loads Whisper on its first audio request. It selects CUDA, Apple Metal, or CPU in that order. Set `WHISPER_BN_DEVICE` to override it. Warm the model before the demo by submitting a short sample. CPU-only inference can take several minutes on a laptop. The PyTorch and XGBoost workers are isolated to avoid loading two OpenMP runtimes in one process.
 
+Set `MATRI_AI_KEY` to a long random value in both the FastAPI and Vite terminals. The launcher generates one automatically. Health is public, and inference requires the key.
+
 Set the same locally chosen `MATRI_LLM_KEY` in both terminals, then start llama.cpp in a separate terminal to enable the language-model stage:
 
 ```sh
@@ -61,6 +63,18 @@ VITE_LOCAL_AI=1 npm run dev -- --host 127.0.0.1
 ```
 
 For a local production build, use `VITE_LOCAL_AI=1 npm run build` and `npm run preview -- --host 127.0.0.1`. The standalone static site has no AI processing service unless an operator supplies the same-origin proxy and inference runtime.
+
+## Connect a laptop via Cloudflare
+
+Start the laptop demo with a locally generated `MATRI_AI_KEY` saved outside Git, then point a Quick Tunnel at its reported AI port for testing:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:8010
+```
+
+Check the printed URL at `/api/ai/health`. A POST to inference without the key must return 403. Keep the laptop awake while using the tunnel. Configure a named tunnel on a hostname in your Cloudflare account for a stable URL.
+
+On Vercel, set the project root to `web/` and configure server-only `AI_SERVER_URL` and `AI_SERVER_KEY` (the same value as `MATRI_AI_KEY`). Set `VITE_LOCAL_AI=1` and redeploy. The Vercel function enforces a 3 MiB audio limit and forwards the key server-side. Use a protected deployment for synthetic demos if it is reachable from the public internet.
 
 ## Reproduce the voice demo
 

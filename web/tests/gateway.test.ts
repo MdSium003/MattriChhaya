@@ -31,3 +31,24 @@ test('secrets are compared whole', () => {
   assert.ok(!equalSecret('abc', 'abd'))
   assert.ok(!equalSecret('abc', 'abcd'))
 })
+
+test('validates provider callbacks before passing them to the workspace', async () => {
+  const { isGatewayEvent } = await import('../supabase/functions/_shared/gateway.ts')
+  assert.equal(isGatewayEvent({ type: 'keypad', outbox_id: 42, answers: { bleeding: 1 } }), true)
+  assert.equal(isGatewayEvent({ type: 'keypad', outbox_id: 42, answers: { bleeding: '1' } }), false)
+  assert.equal(isGatewayEvent({ type: 'delivery', status: 'delivered' }), false)
+  assert.equal(isGatewayEvent({ type: 'delivery', status: 'delivered', provider_ref: 'test-42' }), true)
+})
+
+test('sends SMS and IVR scripts through a bridge with stable idempotency', async () => {
+  const { createProvider } = await import('../supabase/functions/_shared/provider.ts')
+  const calls: (RequestInit | undefined)[] = []
+  const stub = (async (_url, init) => { calls.push(init); return Response.json({ ref: 'provider-42' }) }) as typeof fetch
+  const provider = createProvider('https://bridge.example.test/api', 'test-key', stub)
+  assert.deepEqual(await provider.sendSms('০১৭১২৩৪৫৬৭৮', 'Hello', 42), { ref: 'provider-42' })
+  await provider.startCall('01712345678', callScript(43, 'Demo clinic', 'Demo mother'))
+  assert.equal(new Headers(calls[0]?.headers).get('Idempotency-Key'), 'mattrichhaya-outbox-42')
+  assert.equal(JSON.parse(String(calls[0]?.body)).to, '+8801712345678')
+  assert.equal(JSON.parse(String(calls[1]?.body)).script.questions.length, 12)
+  await assert.rejects(provider.sendSms('unknown', 'Hello', 42), /Invalid Bangladeshi recipient/)
+})

@@ -9,7 +9,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { readMessage } from '../_shared/app/triage/bangla.ts'
 import { gestWeek, triage } from '../_shared/app/clinic/model.ts'
-import { answersToSymptoms, bdPhone, equalSecret, phoneVariants, type GatewayEvent } from '../_shared/gateway.ts'
+import { answersToSymptoms, bdPhone, equalSecret, isGatewayEvent, phoneVariants, type GatewayEvent } from '../_shared/gateway.ts'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 const SECRET = Deno.env.get('GATEWAY_WEBHOOK_SECRET') ?? ''
@@ -55,12 +55,32 @@ const contacted = (p: Patient, at: string) => db.from('patients').update({ last_
 
 async function transcribe(url: string) {
   if (!AI_URL) return { status: 'review', transcript: '', model: 'none' }
-  const audio = await fetch(url)
-  if (!audio.ok) throw new Error('Could not fetch the recording')
+  let target: URL
+  try { target = new URL(url) } catch { return { status: 'review', transcript: '', model: 'none' } }
+  const allowed = (Deno.env.get('PROVIDER_AUDIO_HOSTS') ?? '').split(',').map((host) => host.trim().toLowerCase())
+  if (target.protocol !== 'https:' || !allowed.includes(target.hostname) || target.username || target.password) {
+    return { status: 'review', transcript: '', model: 'none' }
+  }
+  const audio = await fetch(target, { redirect: 'error', signal: AbortSignal.timeout(10000) })
+  if (!audio.ok || !audio.body) throw new Error('Could not fetch the recording')
+  const reader = audio.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.length
+    if (size > 3 * 1024 * 1024) {
+      await reader.cancel()
+      return { status: 'review', transcript: '', model: 'none' }
+    }
+    chunks.push(new Uint8Array(value))
+  }
   const r = await fetch(new URL('/api/ai/transcribe', AI_URL), {
     method: 'POST',
     headers: { 'Content-Type': audio.headers.get('content-type') ?? 'audio/wav', 'X-Mattri-Demo': '1', 'X-Mattri-Key': AI_KEY },
-    body: await audio.arrayBuffer(),
+    body: new Blob(chunks),
+    redirect: 'error', signal: AbortSignal.timeout(120_000),
   })
   if (!r.ok) return { status: 'review', transcript: '', model: 'unavailable' }
   return (await r.json()) as { status: 'ok' | 'review'; transcript: string; model: string }
@@ -73,8 +93,10 @@ async function handle(e: GatewayEvent) {
       const change: Record<string, unknown> = { status: e.status, error: e.error ?? null }
       if (e.status === 'sent') change.sent_at = e.at ?? now
       if (e.status === 'delivered') change.delivered_at = e.at ?? now
-      const q = db.from('outbox').update(change)
-      const { data } = await (e.outbox_id ? q.eq('id', e.outbox_id) : q.eq('provider_ref', e.provider_ref ?? '')).select('id, purpose, alert_id')
+      const q = db.from('outbox').update(change).eq('provider', 'provider')
+        .in('status', e.status === 'delivered' ? ['queued', 'sent', 'failed'] : ['queued', 'sent'])
+      const { data, error } = await (e.outbox_id ? q.eq('id', e.outbox_id) : q.eq('provider_ref', e.provider_ref ?? '')).select('id, purpose, alert_id')
+      if (error) throw error
       // the measure behind "doctor alerted in under five minutes"
       for (const row of data ?? []) {
         if (e.status === 'delivered' && row.purpose === 'doctor_alert' && row.alert_id) {
@@ -135,7 +157,12 @@ async function handle(e: GatewayEvent) {
       const o = e.outbox_id ? await outboxRow(e.outbox_id) : null
       const p = o?.patient_id ? await patient(o.patient_id) : await byPhone(e.from, 'phone')
       if (!p) return { unknown: true }
-      const speech = await transcribe(e.audio_url)
+      const audioUrl = new URL(e.audio_url)
+      const hosts = (Deno.env.get('PROVIDER_AUDIO_HOSTS') ?? '').split(',').map((host) => host.trim().toLowerCase())
+      if (audioUrl.protocol !== 'https:' || !hosts.includes(audioUrl.hostname) || audioUrl.username || audioUrl.password) {
+        throw new Error('Unapproved recording host')
+      }
+      const speech = await transcribe(audioUrl.href)
       const said = speech.status === 'ok' ? speech.transcript : ''
       await db.from('messages').insert({
         patient_id: p.id, sender: 'mother', kind: 'voice', audio: e.audio_url, secs: e.secs ?? null,
@@ -152,14 +179,16 @@ async function handle(e: GatewayEvent) {
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   if (!SECRET || !equalSecret(req.headers.get('x-gateway-secret') ?? '', SECRET)) return json({ error: 'unauthorised' }, 401)
-  let body: GatewayEvent | GatewayEvent[]
+  let body: unknown
   try {
     body = await req.json()
   } catch {
     return json({ error: 'invalid JSON' }, 400)
   }
+  const events = Array.isArray(body) ? body : [body]
+  if (events.length < 1 || events.length > 25 || !events.every(isGatewayEvent)) return json({ error: 'invalid gateway event' }, 400)
   const results = []
-  for (const e of Array.isArray(body) ? body : [body]) {
+  for (const e of events) {
     try {
       results.push({ ok: true, ...(await handle(e)) })
     } catch (err) {

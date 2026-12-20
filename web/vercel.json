@@ -1,3 +1,13 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|[^/]+\\.(?:png|jpg|svg|ico|webp|txt|json|webmanifest)$).*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|[^/]+\\.(?:png|jpg|svg|ico|webp|txt|json|webmanifest)$).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/ai/*.ts": {
+      "maxDuration": 180
+    }
+  }
 }

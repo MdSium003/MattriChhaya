@@ -20,6 +20,12 @@ type Ctx = {
   signOut: () => Promise<void>
 }
 
+const DEMO_KEY = 'mattrichhaya-local-staff'
+const demoStaff: Staff = {
+  id: 'local', email: 'demo@example.test', name: 'Demo clinician', clinic: 'Gazipur Maternity Clinic',
+  clinicId: null, title: 'Demo', role: 'doctor', isStaff: true,
+}
+
 const AuthContext = createContext<Ctx | null>(null)
 
 const toStaff = (s: Session | null): Staff | null => {
@@ -40,7 +46,7 @@ const toStaff = (s: Session | null): Staff | null => {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!supabase)
-  const [staff, setStaff] = useState<Staff | null>(null)
+  const [staff, setStaff] = useState<Staff | null>(() => !supabase && sessionStorage.getItem(DEMO_KEY) ? demoStaff : null)
 
   useEffect(() => {
     if (!supabase) return
@@ -55,7 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signIn = async (email: string, password: string) => {
-    if (!supabase) return 'not-configured'
+    if (!supabase) {
+      sessionStorage.setItem(DEMO_KEY, '1')
+      setStaff(demoStaff)
+      return null
+    }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (!error) return null
     return error.message.toLowerCase().includes('invalid') ? 'invalid' : error.message
@@ -68,7 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return data.session ? 'ok' : 'confirm'
   }
   const signOut = async () => {
-    await supabase?.auth.signOut()
+    if (!supabase) {
+      sessionStorage.removeItem(DEMO_KEY)
+      setStaff(null)
+    } else await supabase.auth.signOut()
   }
 
   return <AuthContext.Provider value={{ ready, staff, signIn, signUp, signOut }}>{children}</AuthContext.Provider>

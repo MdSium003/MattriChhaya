@@ -7,7 +7,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { callScript, equalSecret } from '../_shared/gateway.ts'
-import { provider } from '../_shared/provider.ts'
+import { createProvider } from '../_shared/provider.ts'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 const SECRET = Deno.env.get('GATEWAY_WEBHOOK_SECRET') ?? ''
@@ -19,6 +19,7 @@ type Row = {
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== 'POST') return new Response('POST only', { status: 405 })
   if (!SECRET || !equalSecret(req.headers.get('x-gateway-secret') ?? '', SECRET)) {
     return new Response('unauthorised', { status: 401 })
   }
@@ -26,9 +27,12 @@ Deno.serve(async (req) => {
   const names = new Map((clinics ?? []).map((c) => [c.id, c.clinic_name_bn as string]))
   if (!names.size) return Response.json({ sent: 0, failed: 0 })
 
-  const { data } = await db.from('outbox').select('*')
-    .eq('status', 'queued').eq('provider', 'provider').lte('scheduled_for', new Date().toISOString())
-    .in('clinic_id', [...names.keys()]).order('scheduled_for').limit(100)
+  const url = Deno.env.get('PROVIDER_BRIDGE_URL')
+  const key = Deno.env.get('PROVIDER_BRIDGE_KEY')
+  if (!url || !key) return Response.json({ error: 'Gateway bridge has not been configured' }, { status: 503 })
+  const provider = createProvider(url, key)
+  const { data, error } = await db.rpc('claim_gateway_outbox', { p_limit: 8 })
+  if (error) return Response.json({ error: 'Could not claim the outbox' }, { status: 502 })
 
   let sent = 0
   let failed = 0
@@ -42,18 +46,18 @@ Deno.serve(async (req) => {
         ref = (await provider.startCall(row.to_phone, callScript(row.id, names.get(row.clinic_id) ?? '', p?.name_bn ?? ''))).ref
       }
       await db.from('outbox').update({
-        status: 'sent', provider_ref: ref, sent_at: new Date().toISOString(), attempts: row.attempts + 1,
+        status: 'sent', provider_ref: ref, sent_at: new Date().toISOString(), attempts: row.attempts,
         // the sign-in code leaves the database once it has gone to her phone
         ...(row.purpose === 'login_code' ? { body: 'মাতৃছায়া প্রবেশ কোড: ••••••' } : {}),
-      }).eq('id', row.id)
+      }).eq('id', row.id).eq('status', 'queued')
       sent++
     } catch (err) {
-      const attempts = row.attempts + 1
+      const attempts = row.attempts
       await db.from('outbox').update({
         attempts, error: (err as Error).message.slice(0, 500),
         // try again in five minutes, until the third failure
         ...(attempts >= TRIES ? { status: 'failed' } : { scheduled_for: new Date(Date.now() + 5 * 60_000).toISOString() }),
-      }).eq('id', row.id)
+      }).eq('id', row.id).eq('status', 'queued')
       failed++
     }
   }

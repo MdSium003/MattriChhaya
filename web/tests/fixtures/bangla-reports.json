@@ -1,0 +1,386 @@
+[
+  {
+    "id": "bn-01",
+    "text": "আমার মাথা ব্যথা করছে",
+    "signs": [
+      "headache"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-02",
+    "text": "আমার চোখে ঝাপসা দেখছি",
+    "signs": [
+      "blurred_vision"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-03",
+    "text": "আমার পা ফুলে গেছে",
+    "signs": [
+      "swelling"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-04",
+    "text": "আমার পাঁজরের নিচে ব্যথা",
+    "signs": [
+      "epigastric_pain"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-05",
+    "text": "আমার খিঁচুনি হয়েছে",
+    "signs": [
+      "fits"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-06",
+    "text": "আমার রক্তপাত হচ্ছে",
+    "signs": [
+      "bleeding"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-07",
+    "text": "আমার পানি ভেঙেছে",
+    "signs": [
+      "water_breaking"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-08",
+    "text": "বাচ্চা আগের মতো নড়ছে না",
+    "signs": [
+      "less_movement"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-09",
+    "text": "আমার জ্বর এসেছে",
+    "signs": [
+      "fever"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-10",
+    "text": "আমার শ্বাস নিতে কষ্ট হচ্ছে",
+    "signs": [
+      "breathless"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-11",
+    "text": "আমার বমি হচ্ছে",
+    "signs": [
+      "vomiting"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-12",
+    "text": "আমার তলপেটে ব্যথা",
+    "signs": [
+      "belly_pain"
+    ],
+    "category": "bangla",
+    "audio": true
+  },
+  {
+    "id": "bn-13",
+    "text": "matha betha onek",
+    "signs": [
+      "headache"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-14",
+    "text": "chokhe jhapsa",
+    "signs": [
+      "blurred_vision"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-15",
+    "text": "pay fule geche",
+    "signs": [
+      "swelling"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-16",
+    "text": "upper belly pain",
+    "signs": [
+      "epigastric_pain"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-17",
+    "text": "khichuni hocche",
+    "signs": [
+      "fits"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-18",
+    "text": "rokto jacche",
+    "signs": [
+      "bleeding"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-19",
+    "text": "pani venge geche",
+    "signs": [
+      "water_breaking"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-20",
+    "text": "baby moving less",
+    "signs": [
+      "less_movement"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-21",
+    "text": "jor ashche",
+    "signs": [
+      "fever"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-22",
+    "text": "shash kosto hocche",
+    "signs": [
+      "breathless"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-23",
+    "text": "bomi hocche",
+    "signs": [
+      "vomiting"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-24",
+    "text": "pete betha",
+    "signs": [
+      "belly_pain"
+    ],
+    "category": "mixed",
+    "audio": false
+  },
+  {
+    "id": "bn-25",
+    "text": "আমার মাথা ব্যথা নেই",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-26",
+    "text": "চোখে ঝাপসা দেখছি না",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-27",
+    "text": "আমার পা ফুলে যায়নি",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-28",
+    "text": "পাঁজরের নিচে ব্যথা নেই",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-29",
+    "text": "খিঁচুনি হয়নি",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-30",
+    "text": "রক্তপাত হচ্ছে না",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-31",
+    "text": "পানি ভাঙেনি",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-32",
+    "text": "বাচ্চা স্বাভাবিক নড়ছে",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-33",
+    "text": "আমার জ্বর নেই",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-34",
+    "text": "শ্বাস নিতে কষ্ট হচ্ছে না",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-35",
+    "text": "বমি হচ্ছে না",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-36",
+    "text": "তলপেটে ব্যথা নেই",
+    "signs": [],
+    "category": "negated",
+    "audio": false
+  },
+  {
+    "id": "bn-37",
+    "text": "যদি রক্তপাত হয় কোথায় যাব",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-38",
+    "text": "আমার বোন রক্তপাত হচ্ছে বলেছে",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-39",
+    "text": "আমার মা শ্বাস নিতে কষ্ট পাচ্ছেন",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-40",
+    "text": "যদি চোখে ঝাপসা দেখি তাহলে জানাব",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-41",
+    "text": "if vomiting starts where do I go",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-42",
+    "text": "my sister had a seizure",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-43",
+    "text": "রক্তপাত বন্ধ হয়ে গেছে",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-44",
+    "text": "জ্বর সেরে গেছে",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-45",
+    "text": "আজ আমার চেকআপ কখন",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-46",
+    "text": "০১৭১২৩৪৫৬৭৮ নম্বরে ফোন করবেন",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-47",
+    "text": "ধন্যবাদ এখন ভালো আছি",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  },
+  {
+    "id": "bn-48",
+    "text": "আগামী সোমবার ক্লিনিকে যাব",
+    "signs": [],
+    "category": "context",
+    "audio": false
+  }
+]

@@ -35,6 +35,7 @@ export const QUESTIONS: { code: string; bn: string }[] = [
   { code: 'vomiting', bn: 'খুব বেশি বমি হচ্ছে?' },
   { code: 'belly_pain', bn: 'পেটে ব্যথা?' },
 ]
+export const RECORD_PROMPT = 'বিপ শব্দের পরে অন্য কোনো লক্ষণ থাকলে বলুন।'
 export const KEYS = 'হ্যাঁ হলে ১, না হলে ২ চাপুন।'
 
 export type CallScript = {
@@ -43,6 +44,7 @@ export type CallScript = {
   questions: { code: string; prompt: string }[]
   // after the questions: "say anything else after the tone"
   record_after: boolean
+  record_prompt: string
 }
 
 export function callScript(outboxId: number, clinicName: string, motherName: string): CallScript {
@@ -51,6 +53,7 @@ export function callScript(outboxId: number, clinicName: string, motherName: str
     greeting: `আসসালামু আলাইকুম ${motherName}। ${clinicName} থেকে আপনার সাপ্তাহিক খোঁজ নিচ্ছি।`,
     questions: QUESTIONS.map((q) => ({ code: q.code, prompt: `${q.bn} ${KEYS}` })),
     record_after: true,
+    record_prompt: RECORD_PROMPT,
   }
 }
 
@@ -72,4 +75,32 @@ export function equalSecret(a: string, b: string) {
   let d = 0
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return d === 0
+}
+
+export function isGatewayEvent(input: unknown): input is GatewayEvent {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return false
+  const e = input as Record<string, unknown>
+  const text = (value: unknown, size: number) => typeof value === 'string' && value.trim().length > 0 && value.length <= size
+  const id = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+  const at = e.at === undefined || (typeof e.at === 'string' && Number.isFinite(Date.parse(e.at)))
+  if (!at) return false
+  switch (e.type) {
+    case 'delivery':
+      return (id(e.outbox_id) || text(e.provider_ref, 200))
+        && ['sent', 'delivered', 'failed'].some((status) => e.status === status)
+        && (e.error === undefined || text(e.error, 500))
+    case 'missed_call': return text(e.from, 40)
+    case 'no_answer': return id(e.outbox_id)
+    case 'sms_in': return text(e.from, 40) && text(e.text, 2000)
+    case 'recording':
+      return text(e.from, 40) && text(e.audio_url, 4000)
+        && (e.outbox_id === undefined || id(e.outbox_id))
+        && (e.secs === undefined || (typeof e.secs === 'number' && Number.isInteger(e.secs) && e.secs >= 0 && e.secs <= 30))
+    case 'keypad':
+      return id(e.outbox_id) && !!e.answers && typeof e.answers === 'object' && !Array.isArray(e.answers)
+        && Object.entries(e.answers).length <= QUESTIONS.length
+        && Object.entries(e.answers).every(([code, value]) =>
+          QUESTIONS.some((q) => q.code === code) && (value === 1 || value === 2))
+    default: return false
+  }
 }
