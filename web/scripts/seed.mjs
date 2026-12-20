@@ -5,11 +5,11 @@
 // Reads VITE_SUPABASE_URL and SUPABASE_SECRET_KEY from .env.local. The
 // secret key bypasses row level security, so it stays on this machine and
 // is never given a VITE_ prefix (which would ship it to the browser).
-// Run the SQL in supabase/ first (setup.sql, then step2 to step6).
+// Run the SQL in supabase/ first (setup.sql, step2, step6, step8).
 // Re-running replaces every synthetic row.
 
 import { createClient } from '@supabase/supabase-js'
-import { FACILITIES, SETTINGS, seedData } from './demo-data.ts'
+import { CLINIC_ID, FACILITIES, SETTINGS, alertSms, seedData } from './demo-data.ts'
 
 const url = process.env.VITE_SUPABASE_URL
 const key = process.env.SUPABASE_SECRET_KEY
@@ -32,20 +32,27 @@ const chunks = (rows, n = 500) => Array.from({ length: Math.ceil(rows.length / n
 // children go with their patient (on delete cascade)
 must('clear demo patients', await db.from('patients').delete().eq('is_demo', true))
 must('clear facilities', await db.from('facilities').delete().gte('id', 0))
-must('clinic settings', await db.from('clinic_settings').upsert(SETTINGS))
-must('facilities', await db.from('facilities').insert(FACILITIES))
+must('clinic', await db.from('clinics').upsert(SETTINGS))
+must('facilities', await db.from('facilities').insert(FACILITIES.map((f) => ({ ...f, clinic_id: CLINIC_ID }))))
 
 must('patients', await db.from('patients').insert(data.patients))
 for (const c of chunks(data.bp)) must('bp_readings', await db.from('bp_readings').insert(c))
 for (const c of chunks(data.checkins)) must('checkins', await db.from('checkins').insert(c))
-for (const c of chunks(data.alerts.map(({ id: _id, ...a }) => a))) must('alerts', await db.from('alerts').insert(c))
+const alerts = []
+for (const c of chunks(data.alerts.map(({ id: _id, ...a }) => a))) {
+  const { data: rows, error } = await db.from('alerts').insert(c).select('*')
+  must('alerts', { error })
+  alerts.push(...rows)
+}
 must('care decisions', await db.from('care_decisions').insert(data.decisions))
 must('outcomes', await db.from('outcomes').insert(data.outcomes))
 must('messages', await db.from('messages').insert(data.messages))
 // the alert trigger has just texted the doctor for every red alert, stamped
 // with today's time; replace those with the history, at the alerts' own times
 must('clear outbox', await db.from('outbox').delete().gte('id', 0))
-for (const c of chunks(data.outbox)) must('outbox', await db.from('outbox').insert(c))
+for (const c of chunks(alertSms(data.patients, alerts))) must('outbox', await db.from('outbox').insert(c))
+// the dropout score from each mother's own history, with the current model
+must('dropout', await db.rpc('recompute_dropout', { p_clinic: null }))
 
 console.log(
   `Seeded ${data.patients.length} patients, ${data.bp.length} BP readings, ${data.checkins.length} check-ins, ` +

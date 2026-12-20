@@ -37,6 +37,7 @@ export type Patient = {
   last_contact_at: string | null
   is_demo: boolean
   next_visit_at?: string | null
+  clinic_id?: string
 }
 
 export type BpReading = {
@@ -68,6 +69,7 @@ export type Alert = {
   handled_at?: string | null
   referred_to?: number | null
   referral_note?: string | null
+  notified_at?: string | null
 }
 
 export type Msg = {
@@ -118,15 +120,37 @@ export type OutboxItem = {
   id: number
   created_at: string
   channel: 'sms' | 'voice'
-  purpose: 'login_code' | 'doctor_alert' | 'family_alert' | 'weekly_call' | 'callback' | 'reply' | 'family_tips'
+  purpose: 'login_code' | 'doctor_alert' | 'family_alert' | 'weekly_call' | 'callback' | 'reply' | 'family_tips' | 'visit_reminder' | 'owner_report'
   to_phone: string
   patient_id: string | null
   body: string
   status: 'queued' | 'simulated' | 'sent' | 'delivered' | 'failed'
   provider: string
+  alert_id?: number | null
+  scheduled_for?: string
+  sent_at?: string | null
+  delivered_at?: string | null
+  error?: string | null
 }
 
+export type StaffMember = { user_id: string; email: string; name: string; title: string; role: 'admin' | 'doctor' | 'receptionist'; active: boolean; created_at: string }
+export type Invite = { email: string; role: StaffMember['role']; name: string; title: string; created_at: string }
+export type AuditEntry = { id: number; at: string; actor_email: string | null; patient_id: string | null; table_name: string; row_id: string | null; action: string; changes: Record<string, unknown> | null }
+export type Usage = { month: string; enrolled: number; delivered_here: number }
+export type DropoutModel = { weights: Record<string, number>; trained_at: string | null; examples: number | null; auc: number | null; note: string | null }
+
 export type Settings = {
+  id: string
+  owner_phone: string | null
+  family_sms_days: number
+  reminder_hours: number
+  plan: 'pilot' | 'per_pregnancy' | 'monthly'
+  pilot_ends: string | null
+  pilot_limit: number
+  price_per_pregnancy: number
+  monthly_fee: number
+  monthly_included: number
+  success_fee: number
   clinic_name_bn: string
   clinic_name_en: string
   clinic_phone: string | null
@@ -148,6 +172,10 @@ export type Store = {
   facilities: Facility[]
   outbox: OutboxItem[]
   settings: Settings
+  staff: StaffMember[]
+  invites: Invite[]
+  usage: Usage[]
+  model: DropoutModel | null
 }
 
 // the twelve danger signs the voice line listens for

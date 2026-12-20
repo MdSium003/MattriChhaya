@@ -221,8 +221,13 @@ const RULE_BN: Record<string, string> = {
   preterm_rupture: '৩৭ সপ্তাহের আগে পানি ভাঙা', raised_bp: 'রক্তচাপ ১৪০/৯০ বা বেশি',
 }
 
+export const CLINIC_ID = '00000000-0000-4000-8000-000000000001'
+
 export const SETTINGS = {
-  id: true,
+  id: CLINIC_ID,
+  owner_phone: '01300000003',
+  plan: 'pilot',
+  pilot_ends: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
   clinic_name_bn: 'গাজীপুর মাতৃসেবা ক্লিনিক',
   clinic_name_en: 'Gazipur Maternity Clinic',
   clinic_phone: '01300000001',
@@ -240,6 +245,15 @@ export const FACILITIES = [
   { name_bn: 'শ্রীপুর উপজেলা স্বাস্থ্য কমপ্লেক্স', name_en: 'Sreepur Upazila Health Complex', level: 'basic', phone: null, distance_km: 27 },
   { name_bn: 'কাপাসিয়া উপজেলা স্বাস্থ্য কমপ্লেক্স', name_en: 'Kapasia Upazila Health Complex', level: 'basic', phone: null, distance_km: 34 },
 ]
+
+// what the gateway sent for each red alert, once the alerts have their ids
+export const alertSms = (patients: Patient[], alerts: (Alert & { id: number })[]) => alerts
+  .filter((a) => a.level === 'red')
+  .map((a) => ({
+    clinic_id: CLINIC_ID, alert_id: a.id, created_at: a.created_at, channel: 'sms', purpose: 'doctor_alert', to_phone: SETTINGS.doctor_phone,
+    patient_id: a.patient_id, status: 'simulated', provider: 'mock', sent_at: a.notified_at, delivered_at: a.notified_at,
+    body: 'মাতৃছায়া লাল সতর্কতা: ' + (patients.find((p) => p.id === a.patient_id)?.name_bn ?? '') + ' · ' + (RULE_BN[a.rule] ?? a.rule),
+  }))
 
 export function seedData(now: number = Date.now()) {
   const store = demoStore(now)
@@ -315,18 +329,16 @@ export function seedData(now: number = Date.now()) {
     read_at: ['p-005', 'p-003'].includes(patient_id) || sender === 'clinic' ? new Date(now - 18 * 60 * 60_000).toISOString() : null,
   }))
 
-  // what the gateway sent before today, so the outbox shows its history
-  const outbox = store.alerts
-    .filter((a) => a.level === 'red')
-    .map((a) => ({
-      created_at: a.created_at, channel: 'sms', purpose: 'doctor_alert', to_phone: SETTINGS.doctor_phone, patient_id: a.patient_id,
-      body: 'মাতৃছায়া লাল সতর্কতা: ' + (store.patients.find((p) => p.id === a.patient_id)?.name_bn ?? '') + ' · ' + (RULE_BN[a.rule] ?? a.rule), status: 'simulated',
-    }))
+  // the doctor's phone got each red alert within a few minutes
+  for (const a of store.alerts) {
+    if (a.level === 'red') a.notified_at = new Date(Date.parse(a.created_at) + between(0.3, 4) * 60_000).toISOString()
+  }
+  for (const p of store.patients) p.clinic_id = CLINIC_ID
 
   // when the clinic acted on each alert it has closed: within hours, mostly
   for (const a of store.alerts) {
     if (a.status !== 'open') a.handled_at = new Date(Date.parse(a.created_at) + between(0.3, a.level === 'red' ? 5 : 20) * 3_600_000).toISOString()
   }
 
-  return { ...store, outcomes, decisions, messages, outbox }
+  return { ...store, outcomes, decisions, messages }
 }

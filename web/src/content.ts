@@ -123,9 +123,19 @@ const bn = {
     offline: 'ফর্মটি এখনও ডেটাবেসে যুক্ত হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।',
     failed: 'পাঠানো যায়নি। আবার চেষ্টা করুন।',
   },
+  video: {
+    title: 'চলতে দেখুন',
+    body: 'মায়ের ফোন থেকে ডাক্তারের ড্যাশবোর্ড পর্যন্ত, একটা বিপদ সংকেত কীভাবে পৌঁছায়।',
+    label: 'মাতৃছায়া ডেমো ভিডিও',
+    play: 'ভিডিও চালান',
+  },
   footer: {
     line: 'প্রতিটি গর্ভধারণে খোঁজ। প্রতিটি বিপদ সংকেত ধরা।',
     sdg: 'টেকসই উন্নয়ন লক্ষ্য ৩.১: মাতৃমৃত্যু কমানো',
+    privacy: 'গোপনীয়তা নীতি',
+    terms: 'ব্যবহারের শর্ত',
+    clinic: 'ক্লিনিক লগইন',
+    mother: 'মায়ের প্রবেশ',
   },
   notFound: {
     code: '৪০৪',
@@ -258,9 +268,19 @@ const en: Content = {
     offline: 'The form is not connected to the database yet. Try again later.',
     failed: 'Could not send. Try again.',
   },
+  video: {
+    title: 'See it working',
+    body: 'How one danger sign travels from a mother’s phone to the doctor’s dashboard.',
+    label: 'Mattrichaya demo video',
+    play: 'Play the video',
+  },
   footer: {
     line: 'Every pregnancy followed. Every danger sign caught.',
     sdg: 'Sustainable Development Goal 3.1: reduce maternal deaths',
+    privacy: 'Privacy policy',
+    terms: 'Terms of use',
+    clinic: 'Clinic sign-in',
+    mother: 'Mothers sign in',
   },
   notFound: {
     code: '404',

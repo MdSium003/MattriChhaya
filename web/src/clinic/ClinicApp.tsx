@@ -13,12 +13,21 @@ import { Login } from './Login'
 import { Messages } from './Messages'
 import { Outbox } from './Outbox'
 import { Report } from './Report'
+import { Today } from './Today'
+import { Settings } from './Settings'
+import { Team } from './Team'
+import { Audit } from './Audit'
+import { Billing } from './Billing'
+import { Signup } from './Signup'
+import { LiveAlerts, NotifyButton } from './LiveAlerts'
+import { useAdminCopy } from './copy-admin'
 import { aspirinDue } from './model'
 import { Logo } from '../components/Logo'
 import './clinic.css'
 
 function Sidebar() {
   const { c } = useCopy()
+  const { a } = useAdminCopy()
   const { staff, signOut } = useAuth()
   const { store } = useData()
   const openAlerts = store?.alerts.filter((a) => a.status === 'open').length ?? 0
@@ -38,6 +47,10 @@ function Sidebar() {
           <Icon d={ICONS.grid} />
           <span>{c.nav.dashboard}</span>
           <em>{n(openAlerts + aspirin)}</em>
+        </NavLink>
+        <NavLink to="/clinic/today">
+          <Icon d={ICONS.today} />
+          <span>{a.nav.today}</span>
         </NavLink>
         <NavLink to="/clinic/calls">
           <Icon d={ICONS.phone} />
@@ -60,6 +73,25 @@ function Sidebar() {
         <NavLink to="/clinic/outbox">
           <Icon d={ICONS.send} />
           <span>{c.nav.outbox}</span>
+        </NavLink>
+        <p className="cl-nav-group">{a.nav.group}</p>
+        <NavLink to="/clinic/settings">
+          <Icon d={ICONS.settings} />
+          <span>{a.nav.settings}</span>
+        </NavLink>
+        <NavLink to="/clinic/team">
+          <Icon d={ICONS.users} />
+          <span>{a.nav.team}</span>
+        </NavLink>
+        {staff?.role === 'admin' && (
+          <NavLink to="/clinic/audit">
+            <Icon d={ICONS.log} />
+            <span>{a.nav.audit}</span>
+          </NavLink>
+        )}
+        <NavLink to="/clinic/billing">
+          <Icon d={ICONS.receipt} />
+          <span>{a.nav.billing}</span>
         </NavLink>
       </nav>
       {staff && (
@@ -158,6 +190,7 @@ function Topbar() {
       <Search />
       <div className="cl-top-end">
         <span className="cl-muted cl-date">{today(lang)}</span>
+        <NotifyButton />
         <ThemeSwitch />
         <button type="button" className="cl-chip" onClick={toggle}>
           {t.nav.switchTo}
@@ -181,6 +214,11 @@ function Body() {
       <Route path="messages" element={<Messages />} />
       <Route path="report" element={<Report />} />
       <Route path="outbox" element={<Outbox />} />
+      <Route path="today" element={<Today />} />
+      <Route path="settings" element={<Settings />} />
+      <Route path="team" element={<Team />} />
+      <Route path="audit" element={<Audit />} />
+      <Route path="billing" element={<Billing />} />
     </Routes>
   )
 }
@@ -195,6 +233,7 @@ function Shell() {
           <main className="cl-main">
             <Body />
           </main>
+          <LiveAlerts />
         </div>
       </div>
     </DataProvider>
@@ -210,6 +249,7 @@ export default function ClinicApp() {
     <AuthProvider>
       <Routes>
         <Route path="login" element={<Login />} />
+        <Route path="signup" element={<Signup />} />
         <Route
           path="*"
           element={

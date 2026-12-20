@@ -42,6 +42,8 @@ Some details:
 - **Bangla danger-sign check.** Every message from a mother, typed or spoken, is read for the twelve danger signs, in Bangla, Banglish or English, and run through the same triage rules as the weekly call. See below.
 - **Staff-only data.** Patient tables are protected by Supabase row level security. Only accounts marked `clinic_staff` can read them. Mothers reach only their own record, through database functions that check a session created by an SMS code.
 - **Aspirin window.** A high-risk mother under 16 weeks is flagged until the doctor records a decision (prescribed, not indicated, declined), per ASPRE and NICE NG133.
+- **Running the clinic.** A Today view (visits due, missed visits, calls left, the gateway queue), Settings, a Team page with admin, doctor and front-desk roles and email invitations (`/clinic/signup`), an audit log, billing from enrolment records, consent withdrawal, data download and erasure, CSV exports and a printable report, and live red-alert notifications.
+- **Many clinics.** Each clinic sees only its own mothers, staff and settings (`clinics`, row level security on `clinic_id`).
 - **Pilot report.** ANC4+ among delivered mothers, high risk flagged before 16 weeks, red alert to action time, and births kept at the clinic, each against its target.
 - **Stand-ins until the real services run.** [`web/src/lib/ai.ts`](web/src/lib/ai.ts) answers like the local AI service when `VITE_LOCAL_AI` is off, and labels its output as a test model. [`web/src/lib/gateway.ts`](web/src/lib/gateway.ts) plays the SMS/IVR provider while `clinic_settings.gateway_mode` is `mock`; every message is still written to `public.outbox`.
 
@@ -94,7 +96,7 @@ Open http://localhost:5173.
 ### Connecting Supabase
 
 1. Create a Supabase project.
-2. In the SQL Editor, run `web/supabase/setup.sql`, then `step2-login.sql`, then `step6-live-workspace.sql` (which includes steps 3 to 5). Every file is safe to run again. The same SQL is split into ordered files in [`web/supabase/migrations`](web/supabase/migrations).
+2. In the SQL Editor, run `web/supabase/setup.sql`, `step2-login.sql`, `step6-live-workspace.sql` (includes steps 3 to 5) and `step8-platform.sql`, in that order. Every file is safe to run again. `step8` schedules the weekly calls, family SMS and reminders with pg_cron; see [`web/supabase/README.md`](web/supabase/README.md), which also covers connecting a real SMS/voice provider.
 3. Copy `web/.env.example` to `web/.env.local`, then fill in the values from **Project Settings → API**:
 
    ```env
@@ -128,6 +130,8 @@ Run these from `web/`:
 | `npm test` | Run the danger-sign tests (Node 22.18+) |
 | `npm run seed` | Replace the synthetic clinic in Supabase: patients, readings, calls, alerts, messages, outcomes, facilities, settings |
 | `npm run staff` | Create or update a clinic staff login |
+| `npm run fit:dropout` | Fit the dropout model to the clinic's call history and rescore every mother |
+| `npm run sync:functions` | Copy the triage rules into the Supabase Edge Functions before deploying them |
 
 ## Project structure
 

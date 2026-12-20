@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
+import { useAdminCopy } from './copy-admin'
 import GlimmerVale from '../GlimmerVale'
 import { NIGHT } from '../scene'
 import { useLang } from '../i18n'
@@ -10,6 +11,7 @@ import { Icon, ICONS, ThemeSwitch, useCopy } from './ui'
 
 export function Login() {
   const { c } = useCopy()
+  const { a } = useAdminCopy()
   const { toggle, t } = useLang()
   const { ready, staff, signIn, signOut } = useAuth()
   const loc = useLocation()
@@ -88,7 +90,7 @@ export function Login() {
             {busy ? c.auth.signing : c.auth.submit}
             {!busy && <Icon d={ICONS.arrow} size={16} />}
           </button>
-          <p className="cl-muted cl-small">{supabase ? c.auth.help : c.auth.demo}</p>
+          <p className="cl-muted cl-small">{supabase ? <>{a.signup.join} <Link to="/clinic/signup">{a.signup.joinLink}</Link></> : c.auth.demo}</p>
         </form>
       </section>
     </div>

@@ -217,7 +217,7 @@ const bn = {
   },
   report: {
     title: 'পাইলট রিপোর্ট',
-    sub: 'চারটি মাপ, প্রতিটির লক্ষ্যসহ। মালিককে প্রতি সপ্তাহে।',
+    sub: 'পাইলটের মাপগুলো, প্রতিটির লক্ষ্যসহ। মালিককে প্রতি সপ্তাহে।',
     anc: '৪+ চেকআপ সম্পন্ন',
     ancTarget: 'লক্ষ্য ৫৫%',
     early: '১৬ সপ্তাহের আগে উচ্চ ঝুঁকি চিহ্নিত',
@@ -267,7 +267,7 @@ const bn = {
   } as Record<string, string>,
   dropout: {
     missed_calls: 'শেষ ৪ সপ্তাহে ২+ কল ধরেননি', no_contact: '৩ সপ্তাহের বেশি যোগাযোগ নেই', young_first: 'কম বয়স, প্রথম গর্ভ',
-    no_family_phone: 'পরিবারের নম্বর নেই', lives_far: 'ক্লিনিক থেকে দূরে থাকেন',
+    no_family_phone: 'পরিবারের নম্বর নেই', lives_far: 'ক্লিনিক থেকে দূরে থাকেন', missed_visit: 'ভিজিটে আসেননি',
   } as Record<string, string>,
   village: {
     Kaliakair: 'কালিয়াকৈর', Sreepur: 'শ্রীপুর', Tongi: 'টঙ্গী', Kapasia: 'কাপাসিয়া', Kaliganj: 'কালীগঞ্জ',
@@ -494,7 +494,7 @@ const en: ClinicCopy = {
   },
   report: {
     title: 'Pilot report',
-    sub: 'Four measures, each against its target. For the owner, every week.',
+    sub: 'The pilot’s measures, each against its target. For the owner, every week.',
     anc: '4+ check-ups completed',
     ancTarget: 'Target 55%',
     early: 'High risk flagged before 16 weeks',
@@ -539,7 +539,7 @@ const en: ClinicCopy = {
   },
   dropout: {
     missed_calls: 'Missed 2+ calls in 4 weeks', no_contact: 'No contact for 3+ weeks', young_first: 'Young, first pregnancy',
-    no_family_phone: 'No family number', lives_far: 'Lives far from the clinic',
+    no_family_phone: 'No family number', lives_far: 'Lives far from the clinic', missed_visit: 'Missed a visit',
   },
   village: {},
 }

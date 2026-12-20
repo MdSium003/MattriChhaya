@@ -2,9 +2,37 @@ import { Link } from 'react-router'
 import { useData } from './data'
 import { date, name, num, pct } from './format'
 import { gestWeek } from './model'
-import { useCopy } from './ui'
+import { Icon, ICONS, useCopy } from './ui'
+import { useAdminCopy } from './copy-admin'
+import type { Store } from './model'
 
 const HOUR = 3_600_000
+
+// a spreadsheet-safe CSV: quoted, and formulas defused
+const cell = (v: unknown) => {
+  const s = v === null || v === undefined ? '' : Array.isArray(v) ? v.join('; ') : String(v)
+  return '"' + (/^[=+\-@]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'
+}
+function csv(name: string, rows: Record<string, unknown>[]) {
+  if (!rows.length) return
+  const head = Object.keys(rows[0])
+  const body = '\ufeff' + [head.map(cell).join(','), ...rows.map((r) => head.map((h) => cell(r[h])).join(','))].join('\r\n')
+  const url = URL.createObjectURL(new Blob([body], { type: 'text/csv;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+const exports = (s: Store) => ({
+  patients: () => csv('mothers.csv', s.patients.map((p) => ({
+    id: p.id, name: p.name_bn, age: p.age, phone: p.phone, village: p.village, lmp: p.lmp, enrolled_at: p.enrolled_at,
+    risk_level: p.risk_level, risk_score: p.risk_score, dropout_risk: p.dropout_risk, next_visit_at: p.next_visit_at,
+    consent_calls: p.consent_calls, consent_family_sms: p.consent_family_sms,
+  }))),
+  alerts: () => csv('alerts.csv', s.alerts.map((a) => ({
+    id: a.id, patient_id: a.patient_id, created_at: a.created_at, level: a.level, rule: a.rule, symptoms: a.symptoms, bp: a.bp,
+    path: a.path, status: a.status, notified_at: a.notified_at, handled_at: a.handled_at, referred_to: a.referred_to,
+  }))),
+  outcomes: () => csv('births.csv', s.outcomes.map((o) => ({ ...o }))),
+})
 
 /* The pilot's four measures, as the clinic owner sees them each week:
    each with its target, and the count behind the percentage. */
@@ -13,9 +41,11 @@ type Kpi = { label: string; value: string; share: number; target: number; target
 
 export function Report() {
   const { lang, c } = useCopy()
+  const { a } = useAdminCopy()
   const r = c.report
   const { store } = useData()
   if (!store) return null
+  const out = exports(store)
   const byId = new Map(store.patients.map((p) => [p.id, p]))
 
   // 1. four or more antenatal contacts, among mothers who have delivered
@@ -36,6 +66,12 @@ export function Report() {
   const median = hours.length ? hours[Math.floor(hours.length / 2)] : 0
   const within = hours.filter((h) => h <= 4).length
 
+  // 3b. the doctor's phone: from the alert to the SMS delivered
+  const notified = store.alerts.filter((x) => x.level === 'red' && x.notified_at)
+    .map((x) => (Date.parse(x.notified_at!) - Date.parse(x.created_at)) / 60_000).filter((m) => m >= 0).sort((x, y) => x - y)
+  const notifyMedian = notified.length ? notified[Math.floor(notified.length / 2)] : 0
+  const in5 = notified.filter((m) => m <= 5).length
+
   // 4. births kept at the clinic
   const here = store.outcomes.filter((o) => o.place === 'this_clinic').length
   const kept = store.outcomes.length ? here / store.outcomes.length : 0
@@ -47,6 +83,11 @@ export function Report() {
       label: r.response, value: hours.length ? r.hours(num(lang, median, median < 10 ? 1 : 0)) : '—', share: hours.length ? within / hours.length : 0, target: 1,
       targetText: r.responseTarget, basis: r.within(num(lang, within), num(lang, hours.length)), good: hours.length > 0 && median <= 4,
     },
+    {
+      label: a.report.doctor, value: notified.length ? a.report.minutes(num(lang, notifyMedian, notifyMedian < 10 ? 1 : 0)) : '—',
+      share: notified.length ? in5 / notified.length : 0, target: 1, targetText: a.report.doctorTarget,
+      basis: a.report.within5(num(lang, in5), num(lang, notified.length)), good: notified.length > 0 && notifyMedian <= 5,
+    },
     { label: r.kept, value: pct(lang, kept), share: kept, target: 0.7, targetText: r.keptTarget, basis: r.of(num(lang, here), num(lang, store.outcomes.length), r.birthUnit), good: kept >= 0.7 },
   ]
 
@@ -57,6 +98,13 @@ export function Report() {
           <p className="cl-eyebrow">{lang === 'bn' ? store.settings.clinic_name_bn : store.settings.clinic_name_en}</p>
           <h1>{r.title}</h1>
           <p className="cl-lede">{r.sub}</p>
+        </div>
+        <div className="cl-report-actions cl-no-print">
+          <button type="button" className="cl-btn cl-btn-sm" onClick={() => window.print()}><Icon d={ICONS.printer} size={16} />{a.report.print}</button>
+          <span className="cl-meta">{a.report.export} {a.report.csv}:</span>
+          <button type="button" className="cl-btn cl-btn-sm" onClick={out.patients}>{a.report.patientsCsv}</button>
+          <button type="button" className="cl-btn cl-btn-sm" onClick={out.alerts}>{a.report.alertsCsv}</button>
+          <button type="button" className="cl-btn cl-btn-sm" onClick={out.outcomes}>{a.report.outcomesCsv}</button>
         </div>
       </header>
 

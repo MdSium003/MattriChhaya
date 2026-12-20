@@ -8,6 +8,7 @@ import { PilotForm } from './components/PilotForm'
 import { ClinicView } from './components/ClinicView'
 import { LoginMenu } from './components/LoginMenu'
 import { Logo } from './components/Logo'
+import { DemoVideo } from './components/DemoVideo'
 
 function Nav() {
   const { t, toggle } = useLang()
@@ -128,6 +129,24 @@ function How() {
   )
 }
 
+function Video() {
+  const { t } = useLang()
+  const v = t.video
+  return (
+    <section className="section paper" id="video">
+      <div className="wrap video-wrap">
+        <div className="split-text">
+          <h2 className="reveal">{v.title}</h2>
+          <p className="lede reveal">{v.body}</p>
+        </div>
+        <div className="reveal">
+          <DemoVideo label={v.label} play={v.play} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Apply() {
   const { t } = useLang()
   const f = t.form
@@ -155,6 +174,12 @@ function Footer() {
         <span>{t.footer.line}</span>
         <span className="muted">{t.footer.sdg}</span>
       </div>
+      <nav className="wrap footer-links" aria-label="Footer">
+        <a href="/privacy">{t.footer.privacy}</a>
+        <a href="/terms">{t.footer.terms}</a>
+        <a href="/clinic/login">{t.footer.clinic}</a>
+        <a href="/patient/login">{t.footer.mother}</a>
+      </nav>
     </footer>
   )
 }
@@ -173,6 +198,7 @@ export default function App() {
       <main>
         <Why />
         <How />
+        <Video />
         <ClinicView />
         <Apply />
       </main>

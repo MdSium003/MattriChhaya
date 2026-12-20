@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
     "staff": "node --env-file=.env.local scripts/create-staff.mjs",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "sync:functions": "node scripts/sync-functions.mjs",
+    "fit:dropout": "node --env-file=.env.local scripts/fit-dropout.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

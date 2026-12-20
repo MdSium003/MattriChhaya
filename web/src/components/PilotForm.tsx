@@ -48,8 +48,12 @@ export function PilotForm() {
       monthly_volume: content_volume(values.volume),
       lang,
     }
-    const { error } = await supabase.from('pilot_requests').insert(row)
-    setStatus(error ? 'failed' : 'done')
+    // kept in the database, and copied to the team's Google Sheet when one is set up
+    const [db, sheet] = await Promise.all([
+      supabase.from('pilot_requests').insert(row).then(({ error }) => !error),
+      toSheet(row),
+    ])
+    setStatus(db || sheet ? 'done' : 'failed')
   }
 
   if (status === 'done') {
@@ -112,6 +116,20 @@ export function PilotForm() {
       </div>
     </form>
   )
+}
+
+// A Google Apps Script web app appends each application to a sheet
+// (scripts/google-sheet-pilot.gs). Its reply can't be read cross-origin,
+// so a request that left the browser counts as sent.
+const SHEET = import.meta.env.VITE_PILOT_SHEET_URL as string | undefined
+async function toSheet(row: PilotRequest) {
+  if (!SHEET) return false
+  try {
+    await fetch(SHEET, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...row, submitted_at: new Date().toISOString() }) })
+    return true
+  } catch {
+    return false
+  }
 }
 
 // stored in English so the team reads one format

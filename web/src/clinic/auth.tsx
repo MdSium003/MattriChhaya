@@ -9,12 +9,14 @@ import { supabase } from '../lib/supabase'
  *  marked clinic_staff, so the check that matters lives there.
  * ------------------------------------------------------------------ */
 
-export type Staff = { id: string; email: string; name: string; clinic: string; title: string; isStaff: boolean }
+export type Role = 'admin' | 'doctor' | 'receptionist'
+export type Staff = { id: string; email: string; name: string; clinic: string; clinicId: string | null; title: string; role: Role; isStaff: boolean }
 
 type Ctx = {
   ready: boolean
   staff: Staff | null
   signIn: (email: string, password: string) => Promise<string | null>
+  signUp: (email: string, password: string, name: string) => Promise<'confirm' | 'ok' | string>
   signOut: () => Promise<void>
 }
 
@@ -29,7 +31,9 @@ const toStaff = (s: Session | null): Staff | null => {
     email: u.email ?? '',
     name: (m.full_name as string) || (u.email ?? '').split('@')[0],
     clinic: (m.clinic as string) || '',
+    clinicId: (u.app_metadata?.clinic_id as string) || null,
     title: (m.title as string) || '',
+    role: ((u.app_metadata?.staff_role as Role) || 'doctor'),
     isStaff: u.app_metadata?.role === 'clinic_staff',
   }
 }
@@ -40,8 +44,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => {
-      setStaff(toStaff(data.session))
+    // refresh once, so a role or clinic granted since the last visit applies now
+    supabase.auth.getSession().then(async ({ data }) => {
+      const fresh = data.session ? (await supabase!.auth.refreshSession()).data.session ?? data.session : null
+      setStaff(toStaff(fresh))
       setReady(true)
     })
     const { data } = supabase.auth.onAuthStateChange((_e, session) => setStaff(toStaff(session)))
@@ -54,11 +60,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!error) return null
     return error.message.toLowerCase().includes('invalid') ? 'invalid' : error.message
   }
+  // an invited staff member creates their own password; the invitation grants the access
+  const signUp = async (email: string, password: string, name: string) => {
+    if (!supabase) return 'not-configured'
+    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim() } } })
+    if (error) return error.message
+    return data.session ? 'ok' : 'confirm'
+  }
   const signOut = async () => {
     await supabase?.auth.signOut()
   }
 
-  return <AuthContext.Provider value={{ ready, staff, signIn, signOut }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ ready, staff, signIn, signUp, signOut }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

@@ -5,6 +5,7 @@ import './index.css'
 import App from './App.tsx'
 import { LangProvider } from './i18n'
 import { NotFound } from './components/NotFound'
+import { Legal } from './components/Legal'
 
 // the clinic app loads only when someone opens it
 const ClinicApp = lazy(() => import('./clinic/ClinicApp'))
@@ -35,6 +36,8 @@ createRoot(document.getElementById('root')!).render(
             </LangProvider>
           }
         />
+        <Route path="/privacy" element={<LangProvider><Legal doc="privacy" /></LangProvider>} />
+        <Route path="/terms" element={<LangProvider><Legal doc="terms" /></LangProvider>} />
         <Route
           path="*"
           element={

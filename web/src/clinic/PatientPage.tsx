@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { RiskExplanation } from './RiskExplanation'
-import { AspirinReview, OutcomeForm, RecordVisit, ReferralPicker } from './Care'
+import { AspirinReview, ConsentCard, MissedCallTest, OutcomeForm, RecordVisit, ReferralPicker } from './Care'
 import { BpChart } from './BpChart'
 import { useData } from './data'
 import { ago, date, digits, name, num, village } from './format'
@@ -12,6 +12,7 @@ export function PatientPage() {
   const { id } = useParams()
   const { lang, c } = useCopy()
   const { store, portalSession } = useData()
+  const nav = useNavigate()
   const [saved, setSaved] = useState<AlertStatus | null>(null)
   const [opening, setOpening] = useState(false)
   const p = store?.patients.find((x) => x.id === id)
@@ -83,6 +84,7 @@ export function PatientPage() {
             <Icon d={ICONS.portal} size={16} />
             {c.patient.portal}
           </button>
+          {!outcome && <MissedCallTest p={p} />}
         </div>
       </header>
 
@@ -150,6 +152,7 @@ export function PatientPage() {
       <div className="cl-grid cl-grid-even">
         {!outcome && <RecordVisit p={p} />}
         <OutcomeForm p={p} />
+        <ConsentCard p={p} onErased={() => nav('/clinic', { replace: true })} />
       </div>
 
       <section className="cl-card">

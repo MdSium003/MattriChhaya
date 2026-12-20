@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { useAuth } from './auth'
+import { useAdminCopy } from './copy-admin'
 import { useData } from './data'
 import { date, digits, num } from './format'
 import { gestWeek, type CareDecision, type Facility, type Outcome, type Patient } from './model'
@@ -14,6 +16,8 @@ export function AspirinReview({ p }: { p: Patient }) {
   const { lang, c } = useCopy()
   const a = c.aspirin
   const { store, decide } = useData()
+  // the doctor decides; the front desk sees the reminder, not the buttons
+  const canDecide = useAuth().staff?.role !== 'receptionist'
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const decision = store?.decisions.filter((d) => d.patient_id === p.id && d.kind === 'aspirin').at(-1)
@@ -54,11 +58,11 @@ export function AspirinReview({ p }: { p: Patient }) {
         <span className="cl-meta">{a.source}</span>
         {failed && <em className="cl-banner-err" role="alert">{c.alertActions.failed}</em>}
       </p>
-      <div className="cl-banner-actions" role="group" aria-label={a.title}>
+      {canDecide && <div className="cl-banner-actions" role="group" aria-label={a.title}>
         <button type="button" className="cl-btn cl-btn-sm cl-btn-primary" disabled={busy} onClick={() => choose('prescribed')}>{a.prescribed}</button>
         <button type="button" className="cl-btn cl-btn-sm" disabled={busy} onClick={() => choose('not_indicated')}>{a.not_indicated}</button>
         <button type="button" className="cl-btn cl-btn-sm" disabled={busy} onClick={() => choose('declined')}>{a.declined}</button>
-      </div>
+      </div>}
     </section>
   )
 }
@@ -128,7 +132,8 @@ export function OutcomeForm({ p }: { p: Patient }) {
     mother_status: 'well', baby_status: 'alive', note: null,
   })
   const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
-  if (!saved && gestWeek(p.lmp) < 28) return null
+  const canRecord = useAuth().staff?.role !== 'receptionist'
+  if (!saved && (gestWeek(p.lmp) < 28 || !canRecord)) return null
 
   // before the birth, one quiet line; the form opens when there is something to record
   if (!saved && !editing) {
@@ -151,7 +156,7 @@ export function OutcomeForm({ p }: { p: Patient }) {
       <section className="cl-card">
         <div className="cl-card-head cl-card-head-tight">
           <h2>{f.title}</h2>
-          <button type="button" className="cl-btn cl-btn-sm" onClick={() => { setO(saved); setEditing(true) }}>{f.edit}</button>
+          {canRecord && <button type="button" className="cl-btn cl-btn-sm" onClick={() => { setO(saved); setEditing(true) }}>{f.edit}</button>}
         </div>
         <dl className="cl-outcome">
           <div><dt>{f.date}</dt><dd>{date(lang, saved.delivered_on, true)}</dd></div>
@@ -240,5 +245,128 @@ export function ReferralPicker({ facilities, busy, onPick, onCancel }: {
         <button type="button" className="cl-btn cl-btn-sm" onClick={onCancel}>{c.msgs.cancel}</button>
       </div>
     </div>
+  )
+}
+
+/* ---------------------------------------------------------------- consent and her data */
+
+// every row about her, as one JSON file, for a request to see her data
+function download(name: string, body: string, type: string) {
+  const url = URL.createObjectURL(new Blob([body], { type }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: name })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function ConsentCard({ p, onErased }: { p: Patient; onErased: () => void }) {
+  const { lang, c } = useCopy()
+  const { a } = useAdminCopy()
+  const t = a.consent
+  const { store, setConsent, erase } = useData()
+  const { staff } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [erasing, setErasing] = useState(false)
+  const [confirm, setConfirm] = useState('')
+  const admin = staff?.role === 'admin'
+
+  const toggle = async (k: 'consent_calls' | 'consent_family_sms') => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await setConsent(p.id, { [k]: !p[k] })
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const exportAll = () => {
+    const s = store!
+    const mine = <T extends { patient_id: string | null }>(rows: T[]) => rows.filter((r) => r.patient_id === p.id)
+    const data = {
+      exported_at: new Date().toISOString(), patient: p, bp_readings: mine(s.bp), checkins: mine(s.checkins), alerts: mine(s.alerts),
+      messages: mine(s.messages).map(({ audio: _audio, ...m }) => m), care_decisions: mine(s.decisions), outcome: mine(s.outcomes)[0] ?? null,
+      sent: mine(s.outbox).map(({ id, created_at, channel, purpose, body, status }) => ({ id, created_at, channel, purpose, body, status })),
+    }
+    download(`mattrichhaya-${p.id}.json`, JSON.stringify(data, null, 2), 'application/json')
+  }
+  const doErase = async () => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await erase(p.id, confirm)
+      onErased()
+    } catch {
+      setFailed(true)
+      setBusy(false)
+    }
+  }
+
+  const row = (k: 'consent_calls' | 'consent_family_sms', label: string, disabled = false) => (
+    <li>
+      <span>{label}</span>
+      <button type="button" role="switch" aria-checked={p[k]} className={'cl-switch' + (p[k] ? ' on' : '')} disabled={busy || disabled} onClick={() => toggle(k)}>
+        <span className="cl-switch-knob" aria-hidden="true" />
+        <span>{p[k] ? t.on : t.off}</span>
+      </button>
+    </li>
+  )
+
+  return (
+    <section className="cl-card">
+      <div className="cl-card-head cl-card-head-tight">
+        <h2>{t.title}</h2>
+      </div>
+      <p className="cl-muted cl-small">{t.sub}</p>
+      <ul className="cl-consent">
+        {row('consent_calls', t.calls)}
+        {p.family_phone ? row('consent_family_sms', t.sms) : <li><span>{t.sms}</span><span className="cl-muted">{t.noFamily}</span></li>}
+      </ul>
+      <p className="cl-muted cl-small">{c.patient.consent}: {date(lang, p.consent_at, true)}</p>
+      <div className="cl-actions">
+        <button type="button" className="cl-btn cl-btn-sm" onClick={exportAll}>{t.export}</button>
+        {admin && <button type="button" className="cl-btn cl-btn-sm cl-btn-danger" onClick={() => setErasing((x) => !x)}>{t.erase}</button>}
+        {failed && <span className="cl-err" role="alert">{a.failed}</span>}
+      </div>
+      {erasing && admin && (
+        <div className="cl-erase" role="alertdialog" aria-labelledby="cl-erase-title">
+          <p><strong id="cl-erase-title">{t.eraseTitle}</strong></p>
+          <p className="cl-muted">{t.eraseBody} <strong>{p.name_bn}</strong></p>
+          <input value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-label={t.eraseBody} autoComplete="off" />
+          <div className="cl-actions">
+            <button type="button" className="cl-btn cl-btn-sm cl-btn-danger" disabled={busy || ![p.name_bn, p.name_en].includes(confirm.trim())} onClick={doErase}>{t.eraseConfirm}</button>
+            <button type="button" className="cl-btn cl-btn-sm" onClick={() => { setErasing(false); setConfirm('') }}>{c.msgs.cancel}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// what happens when she gives a missed call, played through the gateway
+export function MissedCallTest({ p }: { p: Patient }) {
+  const { a } = useAdminCopy()
+  const t = a.missed
+  const { store, missedCall } = useData()
+  const [state, setState] = useState<'idle' | 'busy' | 'answered' | 'alert' | 'noAnswer' | 'queued'>('idle')
+  if (!p.consent_calls) return null
+  const run = async () => {
+    setState('busy')
+    try {
+      const r = await missedCall(p.id)
+      setState(store?.settings.gateway_mode !== 'mock' ? 'queued' : r.alert ? 'alert' : r.answered ? 'answered' : 'noAnswer')
+    } catch {
+      setState('idle')
+    }
+  }
+  return (
+    <>
+      <button type="button" className="cl-btn" onClick={run} disabled={state === 'busy'} title={t.hint}>
+        <Icon d={ICONS.phone} size={16} />
+        {t.button}
+      </button>
+      {state !== 'idle' && state !== 'busy' && <span className="cl-meta cl-missed-result" role="status">{t[state]}</span>}
+    </>
   )
 }
