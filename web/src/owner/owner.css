@@ -1,0 +1,196 @@
+/* The owner's console: the clinic app's own parts, plus the few it lacks. */
+
+.ow-top {
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- applications */
+.ow-apps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ow-app {
+  display: grid;
+  gap: 16px;
+}
+.ow-app.is-rejected,
+.ow-app.is-approved {
+  background: transparent;
+}
+.ow-app-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ow-app-who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ow-app-who h2 {
+  margin: 0 0 2px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ow-app-who p {
+  margin: 0;
+}
+.ow-app-act {
+  display: flex;
+  gap: 8px;
+}
+.ow-app-act .cl-btn {
+  gap: 6px;
+}
+.ow-app-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-line);
+}
+.ow-app-facts > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.ow-app-facts dt {
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+.ow-app-facts dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ow-app-facts a {
+  color: var(--c-accent-strong);
+}
+
+.ow-decide {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-line);
+}
+.ow-decide .cl-actions {
+  margin: 0;
+}
+.ow-text {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-line-2);
+  border-radius: 10px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ow-text:focus {
+  outline: none;
+  border-color: rgb(242 167 189 / 0.6);
+  box-shadow: 0 0 0 3px rgb(242 167 189 / 0.15);
+}
+.ow-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cl-level.good {
+  color: var(--c-good);
+  background: rgb(111 209 154 / 0.08);
+}
+.cl-level.good .cl-dot {
+  background: var(--c-good);
+}
+.ow-quick .cl-chip[aria-pressed='true'] {
+  border-color: rgb(242 167 189 / 0.55);
+  color: var(--c-accent-strong);
+}
+/* the SMS as the applicant will read it */
+.ow-sms {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--c-surface-2);
+}
+.ow-sms p {
+  margin: 0;
+}
+.ow-sms p:last-child {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- clinics */
+.ow-table :is(th, td) {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.ow-table td strong {
+  font-weight: 500;
+}
+.ow-sub {
+  display: block;
+  margin-top: 2px;
+}
+.ow-mode {
+  color: var(--c-text-3);
+}
+.ow-mode.live {
+  color: var(--c-good);
+}
+.ow-red {
+  color: var(--c-red);
+  font-weight: 500;
+}
+.ow-table tr.is-open td {
+  background: var(--c-row-hover);
+}
+.ow-manage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  padding-top: 8px;
+}
+.ow-manage form {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.ow-manage h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ow-manage p {
+  margin: 0;
+}
+.ow-manage .cl-actions {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .ow-manage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ow-app-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

@@ -1,3 +1,4 @@
+import { monthlyBills } from './bills'
 import { useAdminCopy } from './copy-admin'
 import { useData } from './data'
 import { date, num } from './format'
@@ -16,21 +17,7 @@ export function Billing() {
   const tk = (n: number) => '৳' + num(lang, n)
   const month = new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { month: 'long', year: 'numeric' })
 
-  // the pilot covers the first mothers enrolled, up to its limit and end date
-  let pilotLeft = s.pilot_limit
-  const rows = [...usage].sort((x, y) => x.month.localeCompare(y.month)).map((u) => {
-    let bill = 0
-    if (s.plan === 'pilot') {
-      const free = Math.min(pilotLeft, u.enrolled)
-      pilotLeft -= free
-      bill = (u.enrolled - free) * s.price_per_pregnancy
-    } else if (s.plan === 'per_pregnancy') {
-      bill = u.enrolled * s.price_per_pregnancy + u.delivered_here * s.success_fee
-    } else {
-      bill = s.monthly_fee + Math.max(0, u.enrolled - s.monthly_included) * s.price_per_pregnancy + u.delivered_here * s.success_fee
-    }
-    return { ...u, bill }
-  }).reverse()
+  const rows = monthlyBills(s, usage).reverse()
   const total = rows.reduce((x, r) => x + r.bill, 0)
   const pilotUsed = Math.min(s.pilot_limit, usage.reduce((x, u) => x + u.enrolled, 0))
 

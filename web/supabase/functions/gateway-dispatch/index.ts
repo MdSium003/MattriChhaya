@@ -14,7 +14,7 @@ const SECRET = Deno.env.get('GATEWAY_WEBHOOK_SECRET') ?? ''
 const TRIES = 3
 
 type Row = {
-  id: number; clinic_id: string; channel: 'sms' | 'voice'; purpose: string; to_phone: string
+  id: number; clinic_id: string | null; channel: 'sms' | 'voice'; purpose: string; to_phone: string
   patient_id: string | null; body: string; attempts: number
 }
 
@@ -25,7 +25,9 @@ Deno.serve(async (req) => {
   }
   const { data: clinics } = await db.from('clinics').select('id, clinic_name_bn').eq('gateway_mode', 'live')
   const names = new Map((clinics ?? []).map((c) => [c.id, c.clinic_name_bn as string]))
-  if (!names.size) return Response.json({ sent: 0, failed: 0 })
+  // the owner's own SMS to applicants has no clinic; it goes when the platform is live
+  const { data: platform } = await db.from('platform').select('gateway_mode').maybeSingle()
+  if (!names.size && platform?.gateway_mode !== 'live') return Response.json({ sent: 0, failed: 0 })
 
   const url = Deno.env.get('PROVIDER_BRIDGE_URL')
   const key = Deno.env.get('PROVIDER_BRIDGE_KEY')
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
         ref = (await provider.sendSms(row.to_phone, row.body, row.id)).ref
       } else {
         const { data: p } = await db.from('patients').select('name_bn').eq('id', row.patient_id).single()
-        ref = (await provider.startCall(row.to_phone, callScript(row.id, names.get(row.clinic_id) ?? '', p?.name_bn ?? ''))).ref
+        ref = (await provider.startCall(row.to_phone, callScript(row.id, names.get(row.clinic_id ?? '') ?? '', p?.name_bn ?? ''))).ref
       }
       await db.from('outbox').update({
         status: 'sent', provider_ref: ref, sent_at: new Date().toISOString(), attempts: row.attempts,
