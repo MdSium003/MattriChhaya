@@ -100,6 +100,10 @@ export function Conversation({
   )
 }
 
+const AUDIO_TYPES: Record<string, string> = {
+  ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac',
+  wav: 'audio/wav', webm: 'audio/webm', amr: 'audio/amr', '3gp': 'audio/3gpp',
+}
 const MIC = 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v3'
 const SEND = 'M5 12h13M12 5l7 7-7 7'
 const X = 'M6 6l12 12M18 6 6 18'
@@ -195,13 +199,18 @@ export function Composer({
   }
 
   const fileInput = useRef<HTMLInputElement>(null)
-  const upload = (file?: File) => {
+  const upload = (picked?: File) => {
+    let file = picked
     if (!file || busy) return
     const invalid = lang === 'bn' ? '৩ MiB-এর মধ্যে একটি অডিও ফাইল দিন।' : 'Choose an audio file up to 3 MiB.'
-    if (!file.type.startsWith('audio/') || file.size > 3 * 1024 * 1024) {
+    // some phones and file managers report a voice note as application/octet-stream; go by its extension then
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+    const type = file.type.startsWith('audio/') ? file.type : AUDIO_TYPES[ext]
+    if (!type || file.size > 3 * 1024 * 1024) {
       setError(invalid)
       return
     }
+    file = new File([file], file.name, { type })
     setBusy(true)
     setError('')
     const reader = new FileReader()
@@ -262,7 +271,7 @@ export function Composer({
     </form>
     {localAI && from === 'mother' && (
       <>
-        <input ref={fileInput} type="file" accept="audio/*" hidden onChange={(event) => {
+        <input ref={fileInput} type="file" accept="audio/*,.ogg,.opus,.oga,.m4a,.amr,.3gp" hidden onChange={(event) => {
           upload(event.currentTarget.files?.[0])
           event.currentTarget.value = ''
         }} />

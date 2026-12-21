@@ -52,3 +52,22 @@ test('sends SMS and IVR scripts through a bridge with stable idempotency', async
   assert.equal(JSON.parse(String(calls[1]?.body)).script.questions.length, 12)
   await assert.rejects(provider.sendSms('unknown', 'Hello', 42), /Invalid Bangladeshi recipient/)
 })
+
+import { questionnaire, readAnswers } from '../supabase/functions/_shared/phone.ts'
+
+test('the SMS questionnaire lists all twelve signs and how to answer', () => {
+  const text = questionnaire(callScript(7, 'ক্লিনিক', 'শাহানা'))
+  assert.match(text, /^আসসালামু আলাইকুম শাহানা/)
+  assert.ok(text.includes('১ রক্তপাত') && text.includes('১২ পেটে ব্যথা') && text.includes('০ লিখুন'))
+})
+
+test('a numbered reply becomes keypad answers; words stay a message', () => {
+  const a = readAnswers('১ ৩')!
+  assert.equal(a.bleeding, 1)
+  assert.equal(a.headache, 1)
+  assert.equal(a.fever, 2)
+  assert.deepEqual(Object.values(readAnswers('0')!).filter((v) => v === 1), [])
+  assert.equal(readAnswers('1,12').belly_pain, 1)
+  assert.equal(readAnswers('রক্তপাত হচ্ছে'), null)
+  assert.equal(readAnswers('13'), null)
+})

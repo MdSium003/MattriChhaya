@@ -30,8 +30,9 @@ const must = (label, { error }) => {
 const chunks = (rows, n = 500) => Array.from({ length: Math.ceil(rows.length / n) }, (_, i) => rows.slice(i * n, i * n + n))
 
 // children go with their patient (on delete cascade)
-must('clear demo patients', await db.from('patients').delete().eq('is_demo', true))
-must('clear facilities', await db.from('facilities').delete().gte('id', 0))
+// only the showcase clinic: a live test clinic, if there is one, is left alone
+must('clear demo patients', await db.from('patients').delete().eq('clinic_id', CLINIC_ID))
+must('clear facilities', await db.from('facilities').delete().eq('clinic_id', CLINIC_ID))
 must('clinic', await db.from('clinics').upsert(SETTINGS))
 must('facilities', await db.from('facilities').insert(FACILITIES.map((f) => ({ ...f, clinic_id: CLINIC_ID }))))
 
@@ -49,7 +50,7 @@ must('outcomes', await db.from('outcomes').insert(data.outcomes))
 must('messages', await db.from('messages').insert(data.messages))
 // the alert trigger has just texted the doctor for every red alert, stamped
 // with today's time; replace those with the history, at the alerts' own times
-must('clear outbox', await db.from('outbox').delete().gte('id', 0))
+must('clear outbox', await db.from('outbox').delete().eq('clinic_id', CLINIC_ID))
 for (const c of chunks(alertSms(data.patients, alerts))) must('outbox', await db.from('outbox').insert(c))
 // the dropout score from each mother's own history, with the current model
 must('dropout', await db.rpc('recompute_dropout', { p_clinic: null }))
