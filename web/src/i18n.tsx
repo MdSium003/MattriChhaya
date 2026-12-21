@@ -17,7 +17,6 @@ export function LangProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(KEY, lang)
     document.documentElement.lang = lang
-    document.title = content[lang].meta.title
   }, [lang])
 
   const toggle = () => setLang((l) => (l === 'bn' ? 'en' : 'bn'))

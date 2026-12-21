@@ -166,7 +166,7 @@ function Window({ on, only }: { on: number; only?: number }) {
 }
 
 export function ClinicView() {
-  const { t } = useLang()
+  const { lang, t } = useLang()
   const s = t.see
   const [on, setOn] = useState(0)
   const steps = useRef<(HTMLLIElement | null)[]>([])
@@ -179,7 +179,7 @@ export function ClinicView() {
     )
     steps.current.forEach((el) => el && io.observe(el))
     return () => io.disconnect()
-  }, [])
+  }, [lang])
 
   return (
     <section className="section night see" id="clinics">
@@ -190,7 +190,7 @@ export function ClinicView() {
           <ol className="see-steps" style={{ '--on': on } as CSSProperties}>
             {s.steps.map((st, i) => (
               <li
-                key={st.t}
+                key={i}
                 ref={(el) => { steps.current[i] = el }}
                 data-i={i}
                 className={i === on ? 'on' : undefined}

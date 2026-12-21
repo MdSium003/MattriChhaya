@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useLang } from '../i18n'
 
@@ -6,6 +7,9 @@ import { useLang } from '../i18n'
 export function NotFound() {
   const { t, toggle } = useLang()
   const n = t.notFound
+  useEffect(() => {
+    document.title = `${n.title} · মাতৃছায়া`
+  }, [n.title])
   return (
     <div className="nf">
       <header className="nav">

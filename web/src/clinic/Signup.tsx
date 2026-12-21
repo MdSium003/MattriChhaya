@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate } from 'react-router'
 import { Logo } from '../components/Logo'
 import { useLang } from '../i18n'
 import { useAuth } from './auth'
@@ -12,18 +12,34 @@ export function Signup() {
   const { a } = useAdminCopy()
   const t = a.signup
   const { toggle, t: site } = useLang()
-  const { signUp } = useAuth()
+  const { ready, staff, signUp, signOut } = useAuth()
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [joined, setJoined] = useState(false)
+  // which message, so it follows the language; the server's own error stays as it came
+  const [msg, setMsg] = useState<{ ok: boolean; key?: 'short' | 'confirm' | 'noInvite'; text?: string } | null>(null)
+
+  // signed straight in (no email confirmation) without an invitation: say so, and sign out
+  useEffect(() => {
+    if (joined && staff && !staff.isStaff) {
+      setMsg({ ok: false, key: 'noInvite' })
+      signOut()
+    }
+  }, [joined, staff, signOut])
+
+  // signed straight in with an invitation: into the clinic
+  if (ready && staff?.isStaff) return <Navigate to="/clinic" replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (f.password.length < 8) return setMsg({ ok: false, text: t.short })
+    if (f.password.length < 8) return setMsg({ ok: false, key: 'short' })
     setBusy(true)
+    setMsg(null)
     const r = await signUp(f.email, f.password, f.name)
     setBusy(false)
-    setMsg(r === 'confirm' ? { ok: true, text: t.confirm } : r === 'ok' ? null : { ok: false, text: r })
+    if (r === 'confirm') setMsg({ ok: true, key: 'confirm' })
+    else if (r === 'ok') setJoined(true)
+    else setMsg({ ok: false, text: r })
   }
 
   return (
@@ -39,7 +55,7 @@ export function Signup() {
           <label className="cl-field"><span>{t.name}</span><input autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
           <label className="cl-field"><span>{c.auth.email}</span><input type="email" autoComplete="username" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></label>
           <label className="cl-field"><span>{t.password}</span><input type="password" autoComplete="new-password" minLength={8} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required /></label>
-          {msg && <p className={msg.ok ? 'cl-ai-ok' : 'cl-err'} role="status">{msg.text}</p>}
+          {msg && <p className={msg.ok ? 'cl-ai-ok' : 'cl-err'} role="status">{msg.key ? t[msg.key] : msg.text}</p>}
           <button type="submit" className="cl-btn cl-btn-primary cl-btn-block" disabled={busy}>{t.submit}</button>
           <p className="cl-muted cl-small">{t.have} <Link to="/clinic/login">{t.signIn}</Link></p>
         </form>

@@ -4,6 +4,8 @@ import { supabase, type PilotRequest } from '../lib/supabase'
 
 type Field = 'clinic' | 'name' | 'phone' | 'district'
 type Status = 'idle' | 'sending' | 'done' | 'offline' | 'failed'
+// which message, so it follows the language if she switches after submitting
+type Problem = 'required' | 'badPhone'
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
 // Bangla digits to ASCII, spaces and dashes dropped
@@ -15,7 +17,7 @@ export function PilotForm() {
   const { t, lang } = useLang()
   const f = t.form
   const [values, setValues] = useState({ clinic: '', name: '', phone: '', district: '', volume: 0 })
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
+  const [errors, setErrors] = useState<Partial<Record<Field, Problem>>>({})
   const [status, setStatus] = useState<Status>('idle')
 
   const set = (k: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -26,12 +28,12 @@ export function PilotForm() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const phone = normalisePhone(values.phone)
-    const next: Partial<Record<Field, string>> = {}
+    const next: Partial<Record<Field, Problem>> = {}
     ;(['clinic', 'name', 'district'] as const).forEach((k) => {
-      if (!values[k].trim()) next[k] = f.required
+      if (!values[k].trim()) next[k] = 'required'
     })
-    if (!phone) next.phone = f.required
-    else if (!validPhone(phone)) next.phone = f.badPhone
+    if (!phone) next.phone = 'required'
+    else if (!validPhone(phone)) next.phone = 'badPhone'
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -79,7 +81,7 @@ export function PilotForm() {
         aria-invalid={!!errors[k]}
         aria-describedby={errors[k] ? `${k}-err` : undefined}
       />
-      {errors[k] && <em id={`${k}-err`} className="field-err">{errors[k]}</em>}
+      {errors[k] && <em id={`${k}-err`} className="field-err">{f[errors[k]!]}</em>}
     </label>
   )
 

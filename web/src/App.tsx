@@ -180,16 +180,31 @@ function Footer() {
   )
 }
 
+// the home page names itself; other pages set their own titles
+function HomeTitle() {
+  const { t } = useLang()
+  useEffect(() => {
+    document.title = t.meta.title
+  }, [t])
+  return null
+}
+
 export default function App() {
   // The page is drawn after the browser looks for #apply in a link like
   // /#apply, so it never scrolls there on its own. Do it once on arrival.
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1))
+    let id = window.location.hash.slice(1)
+    try {
+      id = decodeURIComponent(id)
+    } catch {
+      // a malformed address such as /#% is left as typed
+    }
     if (id) document.getElementById(id)?.scrollIntoView()
   }, [])
 
   return (
     <LangProvider>
+      <HomeTitle />
       <Hero />
       <main>
         <Why />

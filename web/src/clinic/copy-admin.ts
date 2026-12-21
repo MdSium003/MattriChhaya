@@ -178,6 +178,7 @@ const bn = {
     join: 'আমন্ত্রণ পেয়েছেন?',
     joinLink: 'অ্যাকাউন্ট খুলুন',
     short: 'পাসওয়ার্ড অন্তত ৮ অক্ষরের হোক',
+    noInvite: 'অ্যাকাউন্ট খোলা হয়েছে, কিন্তু এই ইমেইলে কোনো ক্লিনিকের আমন্ত্রণ নেই। ক্লিনিকের অ্যাডমিনকে আমন্ত্রণ পাঠাতে বলুন, তারপর প্রবেশ করুন।',
   },
 }
 
@@ -358,6 +359,7 @@ const en: AdminCopy = {
     join: 'Invited?',
     joinLink: 'Create your account',
     short: 'Use at least 8 characters',
+    noInvite: 'Your account is created, but no clinic has invited this email. Ask your clinic admin to invite it, then sign in.',
   },
 }
 
