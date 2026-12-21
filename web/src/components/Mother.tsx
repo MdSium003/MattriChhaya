@@ -164,7 +164,7 @@ export function Mother({ bus }: { bus: FrameBus }) {
       const o = scene.getBoundingClientRect()
       const hero = scene.closest('.hero')
       const out: DOMRect[] = []
-      hero?.querySelectorAll('.hero-copy > *, .hero-note').forEach((el) => {
+      hero?.querySelectorAll('.hero-copy > *').forEach((el) => {
         const r = document.createRange()
         r.selectNodeContents(el)
         const b = r.getBoundingClientRect()

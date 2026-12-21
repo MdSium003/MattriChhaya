@@ -51,10 +51,6 @@ function Hero() {
           <a className="btn btn-ghost" href="#how">{t.hero.secondary}</a>
         </div>
       </div>
-      <p className="hero-note">
-        <span className="dot" aria-hidden="true" />
-        {t.hero.note}
-      </p>
     </section>
   )
 }

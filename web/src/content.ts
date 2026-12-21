@@ -25,7 +25,6 @@ const bn = {
     sub: 'বেসরকারি মাতৃসেবা ক্লিনিকের জন্য বাংলা ভয়েস ও এসএমএস সতর্কতা। প্রতি সপ্তাহে প্রতিটি মায়ের খোঁজ, যেকোনো বাটন ফোনে, মায়ের কোনো খরচ ছাড়া।',
     primary: 'ফ্রি পাইলটের আবেদন',
     secondary: 'কীভাবে কাজ করে',
-    note: 'ডেমো · ফোন ও এসএমএস সিমুলেশন',
   },
   why: {
     title: 'মায়েরা প্রথম চেকআপের অভাবে মারা যান না। মারা যান দুই চেকআপের মাঝে।',
@@ -170,7 +169,6 @@ const en: Content = {
     sub: 'A Bangla voice and SMS early-warning system for private maternity clinics. Every mother checked on every week, on any button phone, at no cost to her.',
     primary: 'Apply for a free pilot',
     secondary: 'How it works',
-    note: 'Demo · Phone and SMS simulation',
   },
   why: {
     title: 'Mothers don’t die for lack of a first visit. They die between visits.',
