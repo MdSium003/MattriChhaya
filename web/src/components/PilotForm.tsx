@@ -118,15 +118,12 @@ export function PilotForm() {
   )
 }
 
-// A Google Apps Script web app appends each application to a sheet
-// (scripts/google-sheet-pilot.gs). Its reply can't be read cross-origin,
-// so a request that left the browser counts as sent.
-const SHEET = import.meta.env.VITE_PILOT_SHEET_URL as string | undefined
+// The team's Google Sheet gets a copy through /api/pilot (api/pilot.ts),
+// which keeps the sheet's address on the server.
 async function toSheet(row: PilotRequest) {
-  if (!SHEET) return false
   try {
-    await fetch(SHEET, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...row, submitted_at: new Date().toISOString() }) })
-    return true
+    const r = await fetch('/api/pilot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(row) })
+    return r.ok
   } catch {
     return false
   }

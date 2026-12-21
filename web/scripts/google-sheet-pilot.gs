@@ -2,7 +2,8 @@
 //
 // 1. Open the team's Google Sheet → Extensions → Apps Script, paste this file.
 // 2. Deploy → New deployment → Web app; Execute as: Me; Who has access: Anyone.
-// 3. Put the web app URL in VITE_PILOT_SHEET_URL (web/.env.local and on Vercel).
+// 3. On Vercel, add the web app URL as PILOT_SHEET_URL (no VITE_ prefix: it stays on the
+//    server, used by api/pilot.ts) and redeploy.
 //
 // The site sends: clinic_name, contact_name, phone, district, monthly_volume, lang, submitted_at.
 
